@@ -1,7 +1,7 @@
 # Native text-input bridge
 
 `win32-text-commit.c` is a narrowly version-scoped workaround for the tested
-YMM4 Lite v4.55.1.1 dialogue field. The native ARM64 host receives macOS text
+YMM4 Lite v4.55.1.1 and Standard v4.57.0.1 dialogue fields. The native ARM64 host receives macOS text
 input, writes only the committed UTF-8 text to a private temporary file, and
 launches this helper in the already validated Wine prefix. The helper reads the
 file, activates the visible tested YMM4 window, clicks the evidence-backed

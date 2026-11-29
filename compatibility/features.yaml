@@ -6,13 +6,13 @@ features:
     status: partial
     dependencies: [wpf, d3d9]
     tests: [UI001]
-    note: With the required WPF software registry profile applied, the CrossOver-free Wine 11.0 + source-built DXMT candidate visibly renders the Lite UI and closes normally. The standard 4.55.1.1 edition also completes first-run prompts, reaches its enabled main window, and reaches it directly after restart in the same prefix. On 2026-09-21 a freshly bootstrapped macOS 27.0 clean runtime completed the production setup path and visibly rendered the Lite 4.55.1.1 main window (menu, preview, timeline, dialogue field) after its first-run update-check and About dialogs. The provisional 4.56.1.0 Standard candidate visibly rendered its own main window the same way. Full standard-edition workflow and release-runtime gates remain open.
+    note: With the required WPF software registry profile applied, the CrossOver-free Wine 11.0 + source-built DXMT candidate visibly renders the Lite UI and closes normally. The standard 4.55.1.1 edition also completes first-run prompts, reaches its enabled main window, and reaches it directly after restart in the same prefix. On 2026-09-21 a freshly bootstrapped macOS 27.0 clean runtime completed the production setup path and visibly rendered the Lite 4.55.1.1 main window (menu, preview, timeline, dialogue field) after its first-run update-check and About dialogs. The provisional 4.56.1.0 Standard candidate visibly rendered its own main window the same way. On macOS 27.2.1 / M3 Ultra the provisional 4.57.0.1 Standard candidate reached its main window after first-run dialogs and showed the File menu. Full standard-edition workflow and release-runtime gates remain open.
   - id: core.cli.help
     tier: A
     status: pass
     dependencies: [dotnet]
     tests: [CLI001]
-    note: YMM4 4.55.1.1 Lite command-line help completed on Wine 11.0, Wine 11.15, and CrossOver 26.3. The hash-pinned standard 4.55.1.1 edition also completes command-line help on the current clean candidate.
+    note: YMM4 4.55.1.1 Lite command-line help completed on Wine 11.0, Wine 11.15, and CrossOver 26.3. The hash-pinned standard 4.55.1.1 edition also completes command-line help on the current clean candidate. Provisional Standard 4.57.0.1 returned exit 0 and printed help on macOS 27.2.1 with Wine 11.0 / DXMT patchset5.
   - id: core.ui.japanese-fonts
     tier: A
     status: partial

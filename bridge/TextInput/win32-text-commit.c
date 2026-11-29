@@ -12,8 +12,16 @@
 
 #define MAX_INPUT_BYTES (64u * 1024u)
 
-static const wchar_t tested_window_title_fragment[] = L"v4.55.1.1 Lite";
 static HWND main_window;
+static BOOL ambiguous_main_window;
+
+/* This helper clicks a fixed client-relative point. Only allow titles for
+ * releases and editions on which the target field was observed. */
+static BOOL is_main_window_title(const wchar_t *title)
+{
+    return wcscmp(title, L"YukkuriMovieMaker v4.55.1.1 Lite") == 0
+        || wcscmp(title, L"YukkuriMovieMaker v4.57.0.1") == 0;
+}
 
 static BOOL CALLBACK find_tested_main_window(HWND window, LPARAM unused)
 {
@@ -21,10 +29,14 @@ static BOOL CALLBACK find_tested_main_window(HWND window, LPARAM unused)
     (void)unused;
     if (!IsWindowVisible(window)) return TRUE;
     GetWindowTextW(window, title, (int)(sizeof(title) / sizeof(title[0])));
-    if (wcsstr(title, tested_window_title_fragment))
+    if (is_main_window_title(title))
     {
+        if (main_window)
+        {
+            ambiguous_main_window = TRUE;
+            return FALSE;
+        }
         main_window = window;
-        return FALSE;
     }
     return TRUE;
 }
@@ -130,28 +142,31 @@ int wmain(int argc, wchar_t **argv)
     wchar_t *text = NULL;
     int result;
 
+    if (argc == 3 && wcscmp(argv[1], L"--probe-title") == 0)
+    {
+        return is_main_window_title(argv[2]) ? 0 : 3;
+    }
     if (argc != 3 || wcscmp(argv[1], L"--commit-file") != 0) return 1;
     result = read_utf8_file(argv[2], &text);
     if (result) return result;
 
     EnumWindows(find_tested_main_window, 0);
-    if (!main_window)
+    if (!main_window || ambiguous_main_window || !IsWindowEnabled(main_window))
+        result = 2;
+    else
     {
-        HeapFree(GetProcessHeap(), 0, text);
-        return 2;
-    }
-    ShowWindow(main_window, SW_RESTORE);
-    if (!SetForegroundWindow(main_window))
-    {
-        HeapFree(GetProcessHeap(), 0, text);
-        return 3;
-    }
-    Sleep(150);
-    result = click_dialogue_field(main_window);
-    if (!result)
-    {
-        Sleep(150);
-        result = send_unicode(text);
+        ShowWindow(main_window, SW_RESTORE);
+        result = SetForegroundWindow(main_window) ? 0 : 3;
+        if (!result)
+        {
+            Sleep(150);
+            result = GetForegroundWindow() == main_window ? click_dialogue_field(main_window) : 3;
+        }
+        if (!result)
+        {
+            Sleep(150);
+            result = GetForegroundWindow() == main_window ? send_unicode(text) : 3;
+        }
     }
     SecureZeroMemory(text, (wcslen(text) + 1) * sizeof(*text));
     HeapFree(GetProcessHeap(), 0, text);

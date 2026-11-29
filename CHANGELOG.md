@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added a provisional Standard-only 4.57.0.x maintenance family anchored at
+  the official 4.57.0.1 ZIP and its .NET 10.0.14 boundary. The existing official
+  receipt, boundary hash and confirmation gates still apply.
+- Added real-archive regression coverage for maintenance install and exact
+  install rejection. These tests require explicit local archive inputs.
+- Scoped the Japanese text helper to the observed 4.55.1.1 Lite and 4.57.0.1
+  Standard titles; it refuses ambiguous or disabled windows and checks
+  foreground ownership before dispatching input.
+
 ## 1.0.6 — 2026-10-15
 
 Open-failure repair: fixes the reported "does not work (cannot even open)"

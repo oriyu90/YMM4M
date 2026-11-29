@@ -62,6 +62,25 @@
         {"path": "D3DCompiler_47_cor3.dll", "sha256": "a05f99734f7c4822fefc12b367af21fd0976ed6608752fb1e1e80b6ece7ecbbb"}
       ],
       "notes": "The 4.56 train moved to .NET 10.0.11, so it carries its own boundary. 4.56.1.0 Standard/Lite completed official asset verification, maintenance-candidate install, CLI help, and a visibly rendered main window (Standard) on the recorded runtime profile (see evidence/ymm4-4.56-maintenance-2026-09-21.md). Same-train micros with an unchanged boundary are provisional candidates only, never known-compatible without their own behavior evidence."
+    },
+    {
+      "id": "4.57-runtime-boundary-1",
+      "versionPrefix": "4.57.0",
+      "testedThroughVersion": "4.57.0.1",
+      "editions": ["standard"],
+      "runtimeProfile": "wine-11.0-dxmt-e55ad281-patchset5",
+      "requiredFiles": [
+        {"path": "YukkuriMovieMaker.runtimeconfig.json", "sha256": "22be79c4d880fcc17473bf2a67ec02899977a7c92849f626a8f6c84c734b5e0b"},
+        {"path": "coreclr.dll", "sha256": "1bc65b8d45474b19adf3ca85ce881087aff599ffc72b2c1a323e878227757b65"},
+        {"path": "hostfxr.dll", "sha256": "5b9358572daa76176f97f1bb80fe764b24ee1bc2cce0579230e7f9a28e3fbbed"},
+        {"path": "hostpolicy.dll", "sha256": "84275dc570382246b4b36ebb3094c2b38190c2fd80998d1da20b95dfcae1c546"},
+        {"path": "PresentationCore.dll", "sha256": "131faa87bce352c2c7ea02fa6d6c36533992fd77a3bf429d1145d21ef3650f1d"},
+        {"path": "PresentationFramework.dll", "sha256": "15ec7ac7eaecdeabf3bfb378711f2c45bcd8a59d77bcd8254b9e90b776385189"},
+        {"path": "WindowsBase.dll", "sha256": "e960804a80a3623ef7f4de714c008dcc3333a154e38fcae44cad2a65204b7277"},
+        {"path": "System.Private.CoreLib.dll", "sha256": "69d56e12535d3a8f2f8f89ac8f97577e6dc788d26f2e7b69be8fb5f6ff17ff28"},
+        {"path": "D3DCompiler_47_cor3.dll", "sha256": "a05f99734f7c4822fefc12b367af21fd0976ed6608752fb1e1e80b6ece7ecbbb"}
+      ],
+      "notes": "The 4.57 train moved to .NET 10.0.14, so it carries its own boundary. The boundary was recorded from the official v4.57.0.1 stable asset (published 2026-11-08, manju-summoner/YukkuriMovieMaker4); the locally held Standard archive is byte-identical to the official asset (SHA-256 4e609af08fcbbc7116657b4b4ec900110bbe225154ec6db16bfc462f947f156c, size 517233678). Behavior evidence (maintenance-candidate install, CLI, GUI) is tracked in evidence/ymm4-4.57-macos272-2026-11-28.md. Same-train micros with an unchanged boundary are provisional candidates only, never known-compatible without their own behavior evidence."
     }
   ]
 }

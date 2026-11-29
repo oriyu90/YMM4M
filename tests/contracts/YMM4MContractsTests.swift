@@ -882,7 +882,8 @@ func testMaintenanceFamilyAcceptanceAcrossTrains() throws {
         from: URL(fileURLWithPath: catalogPath)
     )
     guard let family4551 = catalog.maintenanceFamilies?.first(where: { $0.id == "4.55.1-runtime-boundary-1" }),
-          let family456 = catalog.maintenanceFamilies?.first(where: { $0.id == "4.56-runtime-boundary-1" }) else {
+          let family456 = catalog.maintenanceFamilies?.first(where: { $0.id == "4.56-runtime-boundary-1" }),
+          let family457 = catalog.maintenanceFamilies?.first(where: { $0.id == "4.57-runtime-boundary-1" }) else {
         throw ContractFailure.failed("expected maintenance families are missing from the catalog")
     }
     // Anchors install as provisional candidates (exact known releases still
@@ -907,10 +908,36 @@ func testMaintenanceFamilyAcceptanceAcrossTrains() throws {
     try expect(family456.requiredFiles.count >= 5
                && family456.requiredFiles.contains(where: { $0.path == "D3DCompiler_47_cor3.dll" }),
                "4.56 family boundary does not pin the expected host files")
+    // The 4.57 train moved to .NET 10.0.14 and carries its own boundary.
+    try expect(family457.accepts(version: "4.57.0.1", edition: .standard),
+               "4.57.0.1 Standard anchor was rejected by its own family")
+    try expect(!family457.accepts(version: "4.57.0.1", edition: .lite),
+               "unverified 4.57.0.1 Lite was accepted")
+    try expect(family457.accepts(version: "4.57.0.2", edition: .standard),
+               "same-train 4.57 micro update was rejected")
+    try expect(!family457.accepts(version: "4.57.0.0", edition: .standard),
+               "older 4.57 version was accepted as maintenance")
+    try expect(!family457.accepts(version: "4.57.1.0", edition: .standard),
+               "next 4.57 feature train was accepted as maintenance")
+    try expect(!family457.accepts(version: "4.56.1.0", edition: .standard)
+               && !family456.accepts(version: "4.57.0.1", edition: .standard),
+               "4.56 and 4.57 maintenance families leak across trains")
+    try expect(family457.requiredFiles.count >= 5
+               && family457.requiredFiles.contains(where: { $0.path == "D3DCompiler_47_cor3.dll" })
+               && family457.requiredFiles.contains(where: {
+                   $0.path == "YukkuriMovieMaker.runtimeconfig.json"
+               }),
+               "4.57 family boundary does not pin the expected host files")
 }
 
 func testConfiguredRealYMM4ArchiveWhenProvided() async throws {
     let environment = ProcessInfo.processInfo.environment
+    // The maintenance/refusal modes below own the archive when explicitly
+    // requested; the known-compatible install path stays the default.
+    if environment["YMM4M_ARCHIVE_EXPECT_MAINTENANCE"] == "1"
+            || environment["YMM4M_ARCHIVE_EXPECT_REFUSED"] == "1" {
+        return
+    }
     guard let archivePath = environment["YMM4M_ARCHIVE_TEST"],
           let catalogPath = environment["YMM4M_YMM4_CATALOG"] else { return }
     let store = FileManager.default.temporaryDirectory
@@ -927,6 +954,92 @@ func testConfiguredRealYMM4ArchiveWhenProvided() async throws {
     )
     try expect(result.classification == .knownCompatible,
                "configured real YMM4 archive did not install as a known-compatible release")
+}
+
+/// Real-archive regression for the 4.57 official maintenance train. Opt-in via
+/// YMM4M_ARCHIVE_EXPECT_MAINTENANCE=1 because it needs the official ZIP on
+/// disk. The receipt metadata mirrors the GitHub stable release v4.57.0.1
+/// (recorded 2026-11-28 from api.github.com/repos/manju-summoner/YukkuriMovieMaker4).
+func testConfiguredOfficial457MaintenanceArchiveWhenProvided() async throws {
+    let environment = ProcessInfo.processInfo.environment
+    guard environment["YMM4M_ARCHIVE_EXPECT_MAINTENANCE"] == "1" else { return }
+    guard let archivePath = environment["YMM4M_ARCHIVE_TEST"],
+          let catalogPath = environment["YMM4M_YMM4_CATALOG"] else {
+        throw ContractFailure.failed("maintenance test requires an archive and catalog")
+    }
+    let archive = URL(fileURLWithPath: archivePath)
+    let archiveHash = try YMM4ArchiveInstaller.archiveSHA256(at: archive)
+    let metadata = """
+    {"tag_name":"v4.57.0.1","draft":false,"prerelease":false,"assets":[{
+      "name":"YukkuriMovieMaker_v4.57.0.1.zip",
+      "size":517233678,
+      "digest":"sha256:4e609af08fcbbc7116657b4b4ec900110bbe225154ec6db16bfc462f947f156c"
+    }]}
+    """
+    let verifiedReceipt = try YMM4OfficialReleaseVerifier.verify(
+        archive: archive, releaseMetadata: Data(metadata.utf8)
+    )
+    try expect(verifiedReceipt.edition == .standard, "official standard edition was not recognized")
+    try expect(verifiedReceipt.version == "4.57.0.1", "official version was not parsed from the asset name")
+    try expect(verifiedReceipt.archiveSha256 == archiveHash,
+               "receipt digest does not match the configured archive")
+
+    let catalog = try YMM4ReleaseCatalog.load(from: URL(fileURLWithPath: catalogPath))
+    guard let family = catalog.maintenanceFamilies?.first(where: { $0.id == "4.57-runtime-boundary-1" }) else {
+        throw ContractFailure.failed("4.57 maintenance family is missing from the catalog")
+    }
+    try expect(family.accepts(version: verifiedReceipt.version, edition: verifiedReceipt.edition),
+               "catalog 4.57 family refused the verified official anchor")
+
+    let store = FileManager.default.temporaryDirectory
+        .appendingPathComponent("ymm4m-real-maintenance-test-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: store) }
+    let installed = try await YMM4ArchiveInstaller.installMaintenanceCandidate(
+        archive: archive, receipt: verifiedReceipt, family: family,
+        paths: YMM4InstallationPaths(store: store)
+    )
+    try expect(installed.release.classification == .maintenanceCandidate,
+               "maintenance candidate was promoted to known-compatible")
+    // macOS 27 file protection must not lock the install receipt after close.
+    let receiptURL = store.appendingPathComponent("versions/\(installed.release.id)/ymm4m-install.json")
+    do {
+        _ = try Data(contentsOf: receiptURL)
+    } catch {
+        throw ContractFailure.failed("installed maintenance receipt was not re-readable")
+    }
+    let classified = try YMM4ArchiveInstaller.classifyInstalledMaintenanceCandidate(
+        executable: installed.executable, catalog: catalog, paths: YMM4InstallationPaths(store: store)
+    )
+    try expect(classified?.classification == .maintenanceCandidate,
+               "persisted 4.57 maintenance receipt was not revalidated")
+}
+
+/// A ZIP without an exact release entry must be refused on the known-install path,
+/// even if it could be installed separately as a confirmed maintenance candidate.
+func testConfiguredExactInstallRefusedWhenRequested() async throws {
+    let environment = ProcessInfo.processInfo.environment
+    guard environment["YMM4M_ARCHIVE_EXPECT_REFUSED"] == "1" else { return }
+    guard let archivePath = environment["YMM4M_ARCHIVE_TEST"],
+          let catalogPath = environment["YMM4M_YMM4_CATALOG"] else {
+        throw ContractFailure.failed("refusal test requires an archive and catalog")
+    }
+    let archive = URL(fileURLWithPath: archivePath)
+    let expected = try CoreMessages.archiveUnverified(YMM4ArchiveInstaller.archiveSHA256(at: archive))
+    let store = FileManager.default.temporaryDirectory
+        .appendingPathComponent("ymm4m-real-refusal-test-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: store) }
+    let catalog = try YMM4ReleaseCatalog.load(from: URL(fileURLWithPath: catalogPath))
+    do {
+        _ = try await YMM4ArchiveInstaller.install(
+            archive: archive, catalog: catalog,
+            paths: YMM4InstallationPaths(store: store)
+        )
+        throw ContractFailure.failed("archive without an exact release entry was installed")
+    } catch RuntimeError.unavailable(let message) {
+        try expect(message == expected, "exact install refused the archive for an unexpected reason")
+    }
+    try expect(!FileManager.default.fileExists(atPath: store.path),
+               "refused archive created an installation store")
 }
 
 func testConfiguredTextInputBridgeWhenRequested() async throws {
@@ -1529,6 +1642,8 @@ struct ContractTests {
         try await testOfficialMaintenanceCandidateAndRollback()
         try testMaintenanceFamilyAcceptanceAcrossTrains()
         try await testConfiguredRealYMM4ArchiveWhenProvided()
+        try await testConfiguredOfficial457MaintenanceArchiveWhenProvided()
+        try await testConfiguredExactInstallRefusedWhenRequested()
         try await testConfiguredCleanRuntimeWhenProvided()
         try await testConfiguredTextInputBridgeWhenRequested()
         try await testUnavailableWineIsReportedWithoutLaunching()

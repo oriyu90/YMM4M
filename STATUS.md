@@ -1,5 +1,16 @@
 # Status
 
+## Unreleased: macOS 27.2.1 / YMM4 4.57.0.1 Standard audit
+
+On Apple M3 Ultra / macOS 27.2.1 (26B131), the supplied official Standard
+archive passed maintenance-candidate installation and receipt revalidation.
+Using the existing Wine 11.0 / DXMT patchset5 runtime and a workspace prefix,
+8 runtime fixtures and 100 compute iterations passed. YMM4 CLI help and its
+main window, first-run dialogs, and File menu were observed. The separate
+native-host GUI flow, project round trip and export remain unverified here.
+4.57 Lite is not enabled in the new maintenance family. See
+[evidence](evidence/ymm4-4.57-macos272-2026-11-28.md) for scope and reproduction.
+
 ## v1.0.6 release (2026-10-15)
 
 Open-failure repair, still **EXTERNAL_ONLY** (YMM4M's own MIT code,
