@@ -1012,8 +1012,8 @@ private struct ContentView: View {
         Task { @MainActor in
             do {
                 try await bridge.commit(committedText)
-                status = L.statusImeCommitted
-                assistedText = ""
+                // A successful SendInput call does not confirm that YMM4 received the text.
+                status = L.statusImeSubmitted
                 isCommittingText = false
             } catch {
                 status = error.localizedDescription

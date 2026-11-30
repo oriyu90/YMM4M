@@ -14,6 +14,9 @@
   gave its text field a localized accessibility label.
 - Setup progress no longer counts missing paths as configured. The counter
   and launch controls now use the same lightweight selection checks.
+- After sending Japanese input events, ask the user to verify the text in
+  YMM4 and keep the source text available for retry. Event submission does
+  not prove delivery.
 
 ## 1.0.6 — 2026-10-15
 

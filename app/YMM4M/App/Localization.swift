@@ -121,7 +121,7 @@ struct Loc: Sendable {
     let statusRollbackDone: String
     let statusRollbackVerifying: String
     let statusImeHelperMissing: String
-    let statusImeCommitted: String
+    let statusImeSubmitted: String
 
     // Errors surfaced from the app layer
     let errorNeedRuntime: String
@@ -260,7 +260,7 @@ extension Loc {
         statusRollbackDone: "以前のYMM4へ切り戻しました。保存設定もcurrentチャネルへ更新しました。「設定を確認」を実行してください。",
         statusRollbackVerifying: "以前のYMM4を検証して切り戻しています…",
         statusImeHelperMissing: "日本語入力helperが未設定です。この機能にはYMM4M_TEXT_COMMIT_HELPERの設定が必要です。",
-        statusImeCommitted: "確定した文字をYMM4の台詞欄へ入力しました。",
+        statusImeSubmitted: "入力イベントを送信しました。YMM4の台詞欄に文字が表示されたことを確認してください。",
         errorNeedRuntime: "手順1の互換ランタイムを選択してください。",
         errorNeedPrefix: "手順2の専用Wine prefixを選択してください。",
         errorNeedExe: "手順3のYMM4本体を選択してください。",
@@ -389,7 +389,7 @@ extension Loc {
         statusRollbackDone: "Rolled back to the previous YMM4. Saved settings were updated to the current channel too. Run “Check settings”.",
         statusRollbackVerifying: "Verifying the previous YMM4 and rolling back…",
         statusImeHelperMissing: "The Japanese input helper is not configured. This feature needs YMM4M_TEXT_COMMIT_HELPER to be set.",
-        statusImeCommitted: "Entered the confirmed text into YMM4's dialogue field.",
+        statusImeSubmitted: "Input events sent. Check that the text appears in YMM4's dialogue field.",
         errorNeedRuntime: "Choose the compatibility runtime in step 1.",
         errorNeedPrefix: "Choose the dedicated Wine prefix in step 2.",
         errorNeedExe: "Choose YMM4 in step 3.",
