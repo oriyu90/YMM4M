@@ -10,6 +10,8 @@
 - Scoped the Japanese text helper to the observed 4.55.1.1 Lite and 4.57.0.1
   Standard titles; it refuses ambiguous or disabled windows and checks
   foreground ownership before dispatching input.
+- Updated the Japanese input panel's supported editions in both languages and
+  gave its text field a localized accessibility label.
 
 ## 1.0.6 — 2026-10-15
 

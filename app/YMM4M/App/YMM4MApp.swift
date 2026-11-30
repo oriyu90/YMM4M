@@ -323,6 +323,7 @@ private struct ContentView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 TextField(L.imeFieldPrompt, text: $assistedText, axis: .vertical)
+                    .accessibilityLabel(Text(L.imeFieldPrompt))
                     .lineLimit(2...4)
                 HStack {
                     Button(L.imeCommitButton) { commitAssistedText() }

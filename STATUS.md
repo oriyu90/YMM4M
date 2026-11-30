@@ -6,8 +6,9 @@ On Apple M3 Ultra / macOS 27.2.1 (26B131), the supplied official Standard
 archive passed maintenance-candidate installation and receipt revalidation.
 Using the existing Wine 11.0 / DXMT patchset5 runtime and a workspace prefix,
 8 runtime fixtures and 100 compute iterations passed. YMM4 CLI help and its
-main window, first-run dialogs, and File menu were observed. The separate
-native-host GUI flow, project round trip and export remain unverified here.
+main window, first-run dialogs, and File menu were observed. The native host's
+English and Japanese initial screens passed targeted accessibility checks;
+full setup, project round trip and export remain unverified here.
 4.57 Lite is not enabled in the new maintenance family. See
 [evidence](evidence/ymm4-4.57-macos272-2026-11-28.md) for scope and reproduction.
 
