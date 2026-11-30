@@ -8,7 +8,10 @@ Using the existing Wine 11.0 / DXMT patchset5 runtime and a workspace prefix,
 8 runtime fixtures and 100 compute iterations passed. YMM4 CLI help and its
 main window, first-run dialogs, and File menu were observed. The native host's
 English and Japanese initial screens passed targeted accessibility checks;
-full setup, project round trip and export remain unverified here.
+an empty project saved through the YMM4 GUI. The empty-project CLI export
+failed with an FFmpeg process error and no output; a standalone MPEG-4
+control succeeded. Full setup, edited project round trip, and export with
+non-empty content remain unverified.
 4.57 Lite is not enabled in the new maintenance family. See
 [evidence](evidence/ymm4-4.57-macos272-2026-11-28.md) for scope and reproduction.
 

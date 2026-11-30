@@ -90,7 +90,7 @@ features:
     status: partial
     dependencies: [ffmpeg]
     tests: [EXPORT001]
-    note: Software exports produced valid H.264/AAC files with PNG/audio content, Japanese text, and an imported H.264/AAC video when project and writer dimensions matched. The reproducibly staged clean Wine/DXMT candidate also completes the isolated 3-second Japanese H.264/AAC export; Windows-reference frame/audio-timing comparison remains open.
+    note: Software exports produced valid H.264/AAC files with PNG/audio content, Japanese text, and an imported H.264/AAC video when project and writer dimensions matched. The reproducibly staged clean Wine/DXMT candidate also completes the isolated 3-second Japanese H.264/AAC export; Windows-reference frame/audio-timing comparison remains open. On macOS 27.2.1, the 4.57.0.1 Standard empty-project CLI export with the current settings failed with an FFmpeg process error and produced no output. A standalone MPEG-4 control passed; the failing application's encoder selection is not established.
   - id: extended.video.native-export
     tier: B
     status: partial
