@@ -61,19 +61,19 @@ private struct ContentView: View {
         environment["YMM4M_MEDIA_ROOT"].flatMap { $0.isEmpty ? nil : $0 } ?? mediaRootPath
     }
 
-    private var configuredRequiredCount: Int {
-        [effectiveRuntimeRootPath, effectivePrefixPath, effectiveExecutablePath]
-            .filter { !$0.isEmpty }.count
+    private var requiredSelectionChecks: [Bool] {
+        [isValidRuntimeSelection(effectiveRuntimeRootPath),
+         isValidPrefixSelection(effectivePrefixPath),
+         isReadableFileSelection(effectiveExecutablePath)]
     }
 
     private var configuredSetupCount: Int {
-        configuredRequiredCount + (effectiveMediaRootPath.isEmpty ? 0 : 1)
+        (requiredSelectionChecks + [isValidMediaSelection(effectiveMediaRootPath)])
+            .filter { $0 }.count
     }
 
     private var hasRequiredSettings: Bool {
-        isValidRuntimeSelection(effectiveRuntimeRootPath)
-            && isValidPrefixSelection(effectivePrefixPath)
-            && isReadableFileSelection(effectiveExecutablePath)
+        requiredSelectionChecks.allSatisfy { $0 }
     }
     private var hasProjectSettings: Bool {
         hasRequiredSettings && isValidMediaSelection(effectiveMediaRootPath)

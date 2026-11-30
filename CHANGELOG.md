@@ -12,6 +12,8 @@
   foreground ownership before dispatching input.
 - Updated the Japanese input panel's supported editions in both languages and
   gave its text field a localized accessibility label.
+- Setup progress no longer counts missing paths as configured. The counter
+  and launch controls now use the same lightweight selection checks.
 
 ## 1.0.6 — 2026-10-15
 
