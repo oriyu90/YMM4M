@@ -8,7 +8,10 @@ Using the existing Wine 11.0 / DXMT patchset5 runtime and a workspace prefix,
 8 runtime fixtures and 100 compute iterations passed. YMM4 CLI help and its
 main window, first-run dialogs, and File menu were observed. The native host's
 English and Japanese initial screens passed targeted accessibility checks;
-an empty project saved through the YMM4 GUI. The empty-project CLI export
+an empty project saved through the YMM4 GUI. Japanese text reached the
+dialogue field and an Add click consumed it, but no dialog appeared on save
+and no project was written, so text-item persistence is unverified. The
+empty-project CLI export
 failed with an FFmpeg process error and no output; a standalone MPEG-4
 control succeeded. Full setup, edited project round trip, and export with
 non-empty content remain unverified.
