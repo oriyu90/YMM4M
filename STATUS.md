@@ -11,10 +11,12 @@ English and Japanese initial screens passed targeted accessibility checks;
 an empty project saved through the YMM4 GUI. Japanese text reached the
 dialogue field and an Add click consumed it, but no dialog appeared on save
 and no project was written, so text-item persistence is unverified. The
-empty-project CLI export
-failed with an FFmpeg process error and no output; a standalone MPEG-4
-control succeeded. Full setup, edited project round trip, and export with
-non-empty content remain unverified.
+empty-project CLI export failed while the FFmpeg writer settings were
+unconfigured (0 Hz / framerate 0). Once the writer settings matched the
+project timeline, YMM4's public `--encode` produced a decoder-valid 5 s
+H.264 1920×1080/60 fps + AAC 48 kHz MP4. That render was a blank timeline,
+so content-bearing output, full setup and project round trip remain
+unverified.
 4.57 Lite is not enabled in the new maintenance family. See
 [evidence](evidence/ymm4-4.57-macos272-2026-11-28.md) for scope and reproduction.
 

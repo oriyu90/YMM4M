@@ -56,4 +56,18 @@ Assessment: Japanese entry into the field and the Add action are observed; **per
 
 A fresh session that performed **no input and no Add** opened the Save picker on Ctrl+S (660×520 window) and wrote `M:\round16-jp.ymmp` (1 timeline, 0 items). In another session the same field was typed (`日本語テストあいうえおROUND17`, capture `../shots/round17-input.png`) and one Add click cleared it, after which Ctrl+S produced no dialog and the only window was the main window. So the save path works on this candidate until dialogue input and Add are exercised; the warning-and-crash behaviour reported by the first two sessions is not reproduced in the no-input control. Both sessions were blocked at launch by YMM4's update prompt (4.57.0.1 → 4.58.0.0), closed through the Cancel position, and in the second session an abnormal-termination prompt was answered "No" before the main window appeared. Logs: `round16-save1.log`, `round16-save2.log`, `round17-*.log`.
 
+### Export now succeeds with a configured writer (2026-12-02)
+
+The earlier export failure was traced through YMM4's own log (`round6-editor/editor/user/log/2026-11-30_16-37-44_55.log` and `2026-12-02_09-46-17_03.log`), not guessed: the FFmpeg audio input arrived as `pcm_f32le` 0 channels/0 Hz, the rawvideo input had `framerate 0`, and rendering ended in `ArgumentOutOfRangeException` in `FFmpegVideoFileWriter.ReadbackToBuffer`. Both root causes were the unconfigured writer state (all of `Width/Height/FPS/Hz/Length` were 0 in `FFmpegVideoFileWriterSettings.json`, because no export wizard had been completed in this isolated prefix).
+
+After setting the writer settings to the project's own timeline parameters (1920×1080, 60 fps, 48 kHz, 3–5 s), the bundled FFmpeg encoded normally through YMM4's public `--encode`:
+
+| Case | Result |
+|---|---|
+| VoiceItem project, writer still unconfigured | exit 1, no MP4 (reproduces the original) |
+| Writer 1280×720/30 fps vs 1920×1080/60 fps project | MP4 written but video stream empty; `No filtered frames`, readback length mismatch |
+| Writer matching the project (1920×1080/60 fps) | **exit 0**: `qa-write4.mp4`, 5.000 s, 300 H.264 frames (1920×1080, 60 fps) plus AAC 48 kHz stereo (236 frames, 2 kbit/s), decodes cleanly end-to-end |
+
+Log `2026-12-02_09-48-44_57.log` shows a complete FFmpeg pipeline (BGRA upload, `libopenh264` encoding, `aac`, `mux`). The sample content is an intentional blank timeline (the only VoiceItem has `Serif=""` and no voice engine), so frame luminance is ~16 (black), audio is silent, and the renderer's D2D readback path is exercised rather than claimed visually correct. A content-bearing render (text/image/shape item) is not yet verified: hand-edited `.ymmp` items fail polymorphic deserialization (`IItem` cannot be instantiated) and the UI "Text item" command creates a `VoiceItem`.
+
 No GUI-wide pass is claimed. Native-host setup past ZIP selection, verified project editing/persistence, export, accessibility and display combinations, 4.57 Lite, other macOS versions/hardware, and independent review remain open. Synthetic-input/foreground failures during unattended runs are not proof that a user cannot operate YMM4 or that its native dialogs caused a Wine defect.

@@ -17,6 +17,9 @@
 - After sending Japanese input events, ask the user to verify the text in
   YMM4 and keep the source text available for retry. Event submission does
   not prove delivery.
+- Documented that YMM4 4.57 export requires completed FFmpeg writer settings:
+  with 0 size/rate the FFmpeg child receives 0 Hz audio and framerate 0 and
+  YMM4 fails; with settings matching the project the export completes.
 
 ## 1.0.6 — 2026-10-15
 
