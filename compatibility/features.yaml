@@ -18,7 +18,7 @@ features:
     status: partial
     dependencies: [wpf, directwrite, fonts]
     tests: [FONT001]
-    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open. On 4.57.0.1 Standard / macOS 27.2.1, exported subtitles show missing-glyph boxes for some glyphs in long Japanese lines (テ/ト from 日本語テストあ onward), while short strings and single scripts render; font family, size, wrap, spacing and per-character options did not change it.
+    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open. On 4.57.0.1 Standard / macOS 27.2.1, exported subtitles show missing-glyph boxes for some glyphs in long Japanese lines (テ/ト from 日本語テストあ onward), while short strings and single scripts render; font family, size, wrap, spacing and per-character options did not change it. The box is the .notdef glyph and appears in the WPF preview as well as the export. Raw GetGlyphIndices returns distinct correct GIDs for the affected characters, so the failure is in WPF/DirectWrite text itemization and font fallback, not in the glyph data.
   - id: core.ui.ime
     tier: A
     status: pass_with_workaround
