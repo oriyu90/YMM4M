@@ -18,7 +18,7 @@ features:
     status: partial
     dependencies: [wpf, directwrite, fonts]
     tests: [FONT001]
-    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open.
+    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open. On 4.57.0.1 Standard / macOS 27.2.1, exported subtitles show missing-glyph boxes for some glyphs in long Japanese lines (テ/ト from 日本語テストあ onward), while short strings and single scripts render; font family, size, wrap, spacing and per-character options did not change it.
   - id: core.ui.ime
     tier: A
     status: pass_with_workaround
@@ -90,7 +90,7 @@ features:
     status: partial
     dependencies: [ffmpeg]
     tests: [EXPORT001]
-    note: Software exports produced valid H.264/AAC files with PNG/audio content, Japanese text, and an imported H.264/AAC video when project and writer dimensions matched. The reproducibly staged clean Wine/DXMT candidate also completes the isolated 3-second Japanese H.264/AAC export; Windows-reference frame/audio-timing comparison remains open. On macOS 27.2.1 the 4.57.0.1 Standard export failed when the FFmpeg writer settings were still unconfigured (0 size/rate: FFmpeg received 0 Hz audio and framerate 0). After configuring the writer to the project timeline (1920x1080, 60 fps, 48 kHz) the public --encode completed and produced a decoder-valid 5 s H.264/AAC MP4. A content-bearing render is not yet verified.
+    note: Software exports produced valid H.264/AAC files with PNG/audio content, Japanese text, and an imported H.264/AAC video when project and writer dimensions matched. The reproducibly staged clean Wine/DXMT candidate also completes the isolated 3-second Japanese H.264/AAC export; Windows-reference frame/audio-timing comparison remains open. On macOS 27.2.1 the 4.57.0.1 Standard export failed when the FFmpeg writer settings were still unconfigured (0 size/rate: FFmpeg received 0 Hz audio and framerate 0). After configuring the writer to the project timeline (1920x1080, 60 fps, 48 kHz) the public --encode completed and produced a decoder-valid 5 s H.264/AAC MP4. Content-bearing render (editing VoiceItem.Serif) exports a valid file, but long Japanese lines show missing-glyph boxes for some glyphs (テ/ト in 日本語テストあ onwards) while short strings and single scripts render correctly; font, size, wrap, spacing and per-character options do not change it.
   - id: extended.video.native-export
     tier: B
     status: partial

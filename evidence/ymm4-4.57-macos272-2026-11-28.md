@@ -70,4 +70,15 @@ After setting the writer settings to the project's own timeline parameters (1920
 
 Log `2026-12-02_09-48-44_57.log` shows a complete FFmpeg pipeline (BGRA upload, `libopenh264` encoding, `aac`, `mux`). The sample content is an intentional blank timeline (the only VoiceItem has `Serif=""` and no voice engine), so frame luminance is ~16 (black), audio is silent, and the renderer's D2D readback path is exercised rather than claimed visually correct. A content-bearing render (text/image/shape item) is not yet verified: hand-edited `.ymmp` items fail polymorphic deserialization (`IItem` cannot be instantiated) and the UI "Text item" command creates a `VoiceItem`.
 
+### Content-bearing render: subtitle font defect (2026-12-02)
+
+Editing the existing `VoiceItem.Serif` (no voice engine) renders the subtitle, so content-bearing export is reachable. Two findings:
+
+- Rendered text is clipped at the sample's font metrics: only about six glyphs appear for a ten-character line (`qa-serif-frame150.png`, `qa-h-orig.png`). This is a separate layout observation, not yet isolated.
+- Certain glyphs render as missing-glyph boxes (U+FFFD-style) **only in longer runs**: `日本語テスト` renders correctly, but `日本語テストあ` onward boxes the `テ` and `ト` slots (`qa-k-7.png`, `qa-k-maxw1000.png`, `qa-l-rev.png`). Two-character pairs (hiragana+Latin, katakana+Latin, kanji+katakana, kanji+Latin) and single scripts (`あああああああ`, `アイウエオカキクケコ`, `日本語文字漢字`) render correctly. The boxed positions move with the reversed string, so it is a per-glyph shaping failure, not a character-set failure.
+- Not explained by: font family (`メイリオ`, `Noto Sans CJK JP`, `MS Gothic`, `Yu Gothic` all map to Noto and all show the box), font size (40–60), `WordWrap`/`MaxWidth`, `LetterSpacing`, `IsDevidedPerCharacter`, or border style. All of those variants produced identical frames.
+- Because the Wine font-replacement table maps every CJK family to `Noto Sans CJK JP`, the failure sits in DirectWrite glyph lookup/fallback as driven by YMM4's text layout, not in the YMM4 item data.
+
+Status: content-bearing export **runs and produces a valid file**, but long Japanese lines are not visually correct on this candidate. Captures: `../shots/qa-{serif-frame150,h-orig,h-noTesuto,i-*,j-*,k-*,l-*,m-*,n-*}.png`; logs `../YMM4M-mac27-work/logs/round2[89]-*.log`, `round3[0-8]-*.log`.
+
 No GUI-wide pass is claimed. Native-host setup past ZIP selection, verified project editing/persistence, export, accessibility and display combinations, 4.57 Lite, other macOS versions/hardware, and independent review remain open. Synthetic-input/foreground failures during unattended runs are not proof that a user cannot operate YMM4 or that its native dialogs caused a Wine defect.
