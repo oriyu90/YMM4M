@@ -6,6 +6,30 @@
 
 分離した日英ネイティブホストの初期画面を確認し、入力補助の対象版表記と入力欄のアクセシビリティ名を修正・再検証済み。次は一括セットアップの画面遷移、最終版入力ヘルパーの実機再確認、保存された `.ymmp` と export 実ファイルを用いた編集・再読込・出力の検証。未検証の版やレイアウトに座標操作を広げない。公開・push は行わない。
 
+## 0-L. 2026-12-02 追記: 試行結果と再開手順
+
+**この節を最初に読む。** 詳細は `evidence/ymm4-4.57-macos272-2026-11-28.md` と `.agent-state/` にある。ブランチ `codex/ymm4m-macos27-complete`、push なし。
+
+### 成果
+- 4.57.0.1 Standard を暫定 maintenance candidate として登録（`compatibility/ymm4-releases.json`、Lite は除外）。実 ZIP 契約の正負テストを追加（`YMM4M_ARCHIVE_EXPECT_MAINTENANCE` / `_REFUSED`）。
+- 日本語入力ヘルパー: タイトルを 4.55.1.1 Lite / 4.57.0.1 に限定、曖昧・無効窓を拒否、前景確認。ホスト側は送信後に台詞欄の確認を促し原文を保持。
+- ホスト GUI: 進捗を有効選択のみ計算、入力欄の AX 名、補助見出しの対象版、日英。
+- **動画書き出しは成功**: YMM4 ログで原因特定（`FFmpegVideoFileWriterSettings` が全0 → 0Hz/framerate0 → `ReadbackToBuffer` 例外）。設定をプロジェクトに一致させると `--encode` が exit 0、5 秒 H.264 1920×1080/60 + AAC 48kHz、300 フレーム、デコード正常（`qa-write4.mp4`）。
+
+### 未達・既知の挙動
+- 台詞欄への入力後は `Ctrl+S`・メニュー・Space が無反応。入力なしの対照では保存ダイアログが出る。原因未特定（YMM4 内部へのパッチは禁止）。
+- 書き出し内容は空白タイムライン（VoiceItem の Serif 空、音声エンジン無し）のため黒・無音。**内容ありの描画は未検証**。手書き `.ymmp` のアイテムは多態デシリアライズ（`IItem`）で失敗し、UI の「Text item」は VoiceItem を作る。
+- 一括セットアップ完走は未実施（書き込み先のユーザー判断が必要）。
+
+### 再開手順（GUI 検証をする場合）
+1. `WINEPREFIX` を必ず渡す（誤って `~/.wine` を作らないため）。`YMM4M-mac27-work/round6-editor/{editor,prefix,projects}` を使い、M: → `projects`。
+2. 起動ダイアログ: `round6-editor/click-update.exe`（Cancel）、`round6-editor/click-no.exe`（Confirm の No）。
+3. 窓特定は `YMM4M-mac27-work/tmp/round25-winlist.py` か `tmp/winlist2.swift`（`window-audit` は本環境で不安定）。対象 PID は `ps -axo pid=,comm=` で editor パスを照合。
+4. 座標: `screencapture -l <id>` の窓画像は 892x598 で Win32 クライアントと 1:1（原点 (4,31) 加算のみ）。
+5. 保存は `round6-editor/save-audit-round17.exe save|submit`（round17-jp.ymmp 固定）。ファイル名を変えるときは `.c` を複製してコンパイル。
+6. 書き出し: `YMM4M/tools/run-ymm4.sh --encode 'M:\x.ymmp' --output 'M:\x.mp4'`。**書き出し設定が全0なら失敗する**ので、先に `FFmpegVideoFileWriterSettings.json` の Width/Height/FPS/Hz/Length をプロジェクトに合わせる（元値は同ディレクトリの `.bak`、テスト用 prefix 内のみ）。
+7. 後始末: 今回起動したジョブ/セッションPIDのみ停止し、round6-editor 系の残置 0 件を確認。PID 36169/36176（ymm4-store 系）は触らない。
+
 最終更新: 2026-09-21（v1.0.5 リリース）
 
 ## 0-J. v1.0.5 リリース済み（2026-09-21）
