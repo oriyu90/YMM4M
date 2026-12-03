@@ -1,6 +1,6 @@
 # Status
 
-## Unreleased: macOS 27.2.1 / YMM4 4.57.0.1 Standard audit
+## v1.0.7 release (2026-12-03): macOS 27.2.1 / YMM4 4.57.0.1 Standard audit
 
 On Apple M3 Ultra / macOS 27.2.1 (26B131), the supplied official Standard
 archive passed maintenance-candidate installation and receipt revalidation.
@@ -14,11 +14,21 @@ and no project was written, so text-item persistence is unverified. The
 empty-project CLI export failed while the FFmpeg writer settings were
 unconfigured (0 Hz / framerate 0). Once the writer settings matched the
 project timeline, YMM4's public `--encode` produced a decoder-valid 5 s
-H.264 1920×1080/60 fps + AAC 48 kHz MP4. That render was a blank timeline,
-so content-bearing output, full setup and project round trip remain
-unverified.
-4.57 Lite is not enabled in the new maintenance family. See
-[evidence](evidence/ymm4-4.57-macos272-2026-11-28.md) for scope and reproduction.
+H.264 1920×1080/60 fps + AAC 48 kHz MP4. That render was a blank timeline.
+A content-bearing export (VoiceItem.Serif set) then completed as a valid
+1920×1080/60 fps, 300-frame H.264/AAC MP4 (`qa-serif.mp4`), but long
+Japanese lines render some glyphs as `.notdef` boxes (テ/ト from
+`日本語テストあ` onward) in both the WPF preview and the export; raw
+`GetGlyphIndices` returns correct distinct GIDs, font swaps are
+byte-identical, so the fault is isolated to the WPF/DirectWrite
+itemization + font-fallback layer (Wine bug 59925-class). After dialogue
+entry, Ctrl+S/menu/Space are unresponsive (cause unisolated; YMM4-internal
+patching is out of scope). Full one-shot setup and project round trip
+remain unverified. 4.57 Lite is not enabled in the new maintenance family.
+See [evidence](evidence/ymm4-4.57-macos272-2026-11-28.md),
+[evidence](evidence/glyph-box-exec-2026-12-02.md), and
+[evidence](evidence/glyph-box-plan-2026-12-02.md) for scope and
+reproduction.
 
 ## v1.0.6 release (2026-10-15)
 

@@ -33,10 +33,10 @@ features:
     note: The native overlay's committed 日本語 text was added through the public button, visibly rendered, and persisted as one VoiceItem in a new isolated project. That item selects AquesTalk1, which is not included in vanilla YMM4 Lite; repeatable post-reopen editing with a supported Lite voice engine remains incomplete.
   - id: core.project.save-reopen
     tier: A
-    status: pass
+    status: pass_with_workaround
     dependencies: [filesystem]
     tests: [PROJECT001]
-    note: The current clean candidate reopened a previously saved Japanese Text/Image/Audio project 3/3 times in fresh Wine-server sessions. Empty and Text-only controls also open. The two former failure controls both select AquesTalk1, which is absent from vanilla YMM4 Lite, and reach a separate AquesTalk1 owner-modal window rather than a generic project-loader failure.
+    note: The current clean candidate reopened a previously saved Japanese Text/Image/Audio project 3/3 times in fresh Wine-server sessions. Empty and Text-only controls also open. The two former failure controls both select AquesTalk1, which is absent from vanilla YMM4 Lite, and reach a separate AquesTalk1 owner-modal window rather than a generic project-loader failure. On 4.57.0.1 Standard / macOS 27.2.1 (2026-12-03), after text entry in the dialogue field the GUI stops responding to Ctrl+S, the save menu, and Space, while the same controls respond when no input has occurred; empty-project save through the GUI was observed earlier. Workaround: none automated; cause not isolated (YMM4-internal patching is out of scope).
   - id: core.finder.open-project
     tier: A
     status: pass

@@ -1,5 +1,9 @@
 # 次セッション完全引き継ぎ書
 
+## 0-N. v1.0.7 リリース済み（2026-12-03）
+
+ブランチ `codex/ymm4m-macos27-complete` に v1.0.7（bundle 1.0.7 / build 20、ad-hoc 署名・公証なし、EXTERNAL_ONLY）をコミット済み。`tools/build-release-dmg.sh` の既定 version は 1.0.7、既定 audit は `LEGAL-AUDIT-v1.0.7.md`。DMG は `release/YMM4M-1.0.7-arm64.dmg`（ローカルのみ、公開・push なし）。2026-12-02/03 の監査で確定した既知問題（長文日本語の欠字 = WPF/DWrite フォールバック層、Wine bug 59925 型。台詞入力後の Ctrl+S 無応答）は `features.yaml` / `STATUS.md` / `CHANGELOG.md` 1.0.7節に開示済み。次回の優先事項はこの2件の原因分離と回避策評価（`evidence/glyph-box-plan-2026-12-02.md` の計画に従う）。
+
 ## 0-K. macOS 27.2.1 / 4.57.0.1 Standard 監査中（2026-11-30）
 
 ワークスペースの公式 Standard ZIP は新しい .NET 10.0.14 境界で、暫定導入・receipt 再検証、CLI help、YMM4 メインウィンドウまで確認済み。4.57 Lite は未検証で対象外。既存 Wine/DXMT と専用 prefix で 8 fixture / compute 100 回が通過した。成果と再現方法は [実機検証記録](evidence/ymm4-4.57-macos272-2026-11-28.md)。

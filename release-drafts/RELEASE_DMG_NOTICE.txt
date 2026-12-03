@@ -1,4 +1,4 @@
-YMM4M 1.0.6
+YMM4M 1.0.7
 
 This disk image contains YMM4M's own software only.
 
@@ -14,7 +14,7 @@ This disk image contains YMM4M's own software only.
   included. YMM4M downloads Wine/DXMT (and their build inputs) from fixed,
   hash-pinned upstream URLs onto your Mac, with your consent, and builds them
   locally. You supply the official YukkuriMovieMaker4 ZIP yourself.
-- License determination for everything in this image: LEGAL-AUDIT-v1.0.6.md
+- License determination for everything in this image: LEGAL-AUDIT-v1.0.7.md
   (also on this disk image). YMM4M's own code is MIT.
 - GPU: YMM4's UI is drawn in software by design; only the preview and parts of
   encoding use Metal, through a development DXMT build.

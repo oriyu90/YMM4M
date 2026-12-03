@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.0.7 — 2026-12-03
+
+macOS 27.2.1 / YMM4 4.57.0.1 Standard audit release. EXTERNAL_ONLY, ad-hoc
+signed, not notarized; no runtime, patch, fixture, catalog, or pinned
+bootstrap sources/hashes changed. Evidence:
+`evidence/ymm4-4.57-macos272-2026-11-28.md`,
+`evidence/glyph-box-plan-2026-12-02.md`,
+`evidence/glyph-box-exec-2026-12-02.md`.
+
+### Added
 
 - Added a provisional Standard-only 4.57.0.x maintenance family anchored at
   the official 4.57.0.1 ZIP and its .NET 10.0.14 boundary. The existing official
@@ -20,6 +29,19 @@
 - Documented that YMM4 4.57 export requires completed FFmpeg writer settings:
   with 0 size/rate the FFmpeg child receives 0 Hz audio and framerate 0 and
   YMM4 fails; with settings matching the project the export completes.
+
+### Documented findings (no code change, disclosed known issues)
+
+- On 4.57.0.1 Standard / macOS 27.2.1, long Japanese subtitle lines render
+  some glyphs (テ/ト from `日本語テストあ` onward) as `.notdef` boxes in both
+  the WPF preview and the exported MP4. Raw `GetGlyphIndices` returns correct
+  distinct GIDs and font swaps produce byte-identical frames, isolating the
+  fault to WPF/DirectWrite text itemization + font fallback (Wine bug
+  59925-class). Workaround: none found in-prefix; see features.yaml
+  `core.ui.japanese-fonts`.
+- After dialogue-field entry, Ctrl+S / menu save / Space are unresponsive in
+  the 4.57.0.1 GUI under this runtime; the no-input control still opens the
+  save dialog. Cause not isolated; YMM4-internal patching is out of scope.
 
 ## 1.0.6 — 2026-10-15
 
