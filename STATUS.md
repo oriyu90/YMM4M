@@ -20,14 +20,24 @@ A content-bearing export (VoiceItem.Serif set) then completed as a valid
 Japanese lines render some glyphs as `.notdef` boxes (テ/ト from
 `日本語テストあ` onward) in both the WPF preview and the export; raw
 `GetGlyphIndices` returns correct distinct GIDs, font swaps are
-byte-identical, so the fault is isolated to the WPF/DirectWrite
-itemization + font-fallback layer (Wine bug 59925-class). After dialogue
+byte-identical. A 2026-12-05 measurement of every Wine DirectWrite layer
+(cmap, `IDWriteFontFallback::MapCharacters`, `IDWriteTextAnalyzer::GetGlyphs`,
+`IDWriteTextLayout::Draw` with the exact WPF parameters,
+`IDWriteGlyphRunAnalysis`, `IDWriteFontFace::GetGlyphRunOutline`) returns the
+correct glyph ids (テ=1589, ス=1576, ト=1591) and correct outlines, so the
+fault sits above Wine's dwrite in the WPF managed text stack and is left
+unfixed (YMM4 must not be patched). File audio also decodes to silence:
+Media Foundation rejects WAV with `Unsupported demuxer 0xc000007a` because
+the host lacks GStreamer.framework for `winegstreamer`, so exported AAC is
+−91 dB even though muxing is correct; the remedy is host-side and documented.
+After dialogue
 entry, Ctrl+S/menu/Space are unresponsive (cause unisolated; YMM4-internal
 patching is out of scope). Full one-shot setup and project round trip
 remain unverified. 4.57 Lite is not enabled in the new maintenance family.
 See [evidence](evidence/ymm4-4.57-macos272-2026-11-28.md),
-[evidence](evidence/glyph-box-exec-2026-12-02.md), and
-[evidence](evidence/glyph-box-plan-2026-12-02.md) for scope and
+[evidence](evidence/glyph-box-exec-2026-12-02.md),
+[evidence](evidence/glyph-box-plan-2026-12-02.md), and
+[evidence](evidence/w1-stop-conditions-2026-12-03.md) for scope and
 reproduction.
 
 ## v1.0.6 release (2026-10-15)

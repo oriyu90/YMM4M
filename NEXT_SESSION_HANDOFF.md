@@ -1,5 +1,14 @@
 # 次セッション完全引き継ぎ書
 
+## 0-O. 2026-12-05 原因境界の確定（欠字と音声）
+
+**この節を最初に読む。** 詳細と実測表は [evidence/w1-stop-conditions-2026-12-03.md](evidence/w1-stop-conditions-2026-12-03.md)。
+
+- **欠字（テ/ト）は Wine の欠陥ではない。** Wine の DirectWrite 全層（cmap、`MapCharacters`、`GetGlyphs`、`IDWriteTextLayout::Draw`、`IDWriteGlyphRunAnalysis`、`GetGlyphRunOutline`）が正しい GID（テ=1589 / ス=1576 / ト=1591）と字形を返すことを 7 本の fixture で実測。prefix のフォントを差し替えても書き出しフレームはバイト一致。原因は WPF マネージドテキスト層にあり、YMM4 改変禁止のため未修正。上流報告の材料は `tests/fixtures/dwrite-*.cpp`。
+- **音声は無音。** YMM4 は音声取り込みを Media Foundation に委譲し、Wine の MF デマルチプレクサは `winegstreamer` 経由。`/Library/Frameworks/GStreamer.framework` が無いため `Unsupported demuxer 0xc000007a` となり、AAC が −91 dB で書き出される（多重化自体は正常）。`mfplat` を無効化すると `Unable to load DLL 'Mfplat.dll'` で YMM4 に代替経路は無い。**修復はホスト側**: 公式 GStreamer ランタイム（universal 版）を導入し AUDIO001 を再実行。YMM4M 側は起動時診断で GStreamer 不在を検出して警告する改善を推奨。
+- 検証用プロジェクト `round6-editor/projects/w3-audio.ymmp` は `AudioItem` に `$type` を補ったもの。手書き `.ymmp` では `$type` 欠落が多態デシリアライズ失敗の原因（`IItem` 抽象型エラー）。
+- 本番 prefix `round6-editor/prefix` は未変更。実験は複製 prefix `YMM4M-mac27-work/w1-trace/prefix` のみ。
+
 ## 0-N. v1.0.7 リリース済み（2026-12-03）
 
 ブランチ `codex/ymm4m-macos27-complete` に v1.0.7（bundle 1.0.7 / build 20、ad-hoc 署名・公証なし、EXTERNAL_ONLY）をコミット済み。`tools/build-release-dmg.sh` の既定 version は 1.0.7、既定 audit は `LEGAL-AUDIT-v1.0.7.md`。DMG は `release/YMM4M-1.0.7-arm64.dmg`（ローカルのみ、公開・push なし）。2026-12-02/03 の監査で確定した既知問題（長文日本語の欠字 = WPF/DWrite フォールバック層、Wine bug 59925 型。台詞入力後の Ctrl+S 無応答）は `features.yaml` / `STATUS.md` / `CHANGELOG.md` 1.0.7節に開示済み。次回の優先事項はこの2件の原因分離と回避策評価（`evidence/glyph-box-plan-2026-12-02.md` の計画に従う）。

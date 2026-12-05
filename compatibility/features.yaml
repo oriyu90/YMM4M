@@ -18,7 +18,7 @@ features:
     status: partial
     dependencies: [wpf, directwrite, fonts]
     tests: [FONT001]
-    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open. On 4.57.0.1 Standard / macOS 27.2.1, exported subtitles show missing-glyph boxes for some glyphs in long Japanese lines (テ/ト from 日本語テストあ onward), while short strings and single scripts render; font family, size, wrap, spacing and per-character options did not change it. The box is the .notdef glyph and appears in the WPF preview as well as the export. Raw GetGlyphIndices returns distinct correct GIDs for the affected characters, so the failure is in WPF/DirectWrite text itemization and font fallback, not in the glyph data.
+    note: The development runtime maps Japanese to Noto Sans CJK JP and preserves the text in YMM4 preview/export; the clean candidate passes the standalone Japanese render and fallback fixtures. Windows-reference comparison and release packaging remain open. On 4.57.0.1 Standard / macOS 27.2.1, exported subtitles show missing-glyph boxes for some glyphs in long Japanese lines (テ/ト from 日本語テストあ onward), while short strings and single scripts render; font family, size, wrap, spacing and per-character options did not change it. The box is the .notdef glyph and appears in the WPF preview as well as the export. Raw GetGlyphIndices returns distinct correct GIDs for the affected characters. On 2026-12-05 the whole Wine DirectWrite stack was measured with dedicated fixtures (cmap subtable scan, IDWriteFontFallback::MapCharacters per range, IDWriteTextAnalyzer::GetGlyphs over 3 locales and 5 script tags, IDWriteTextLayout::Draw with the exact WPF parameters, IDWriteGlyphRunAnalysis alpha textures, and IDWriteFontFace::GetGlyphRunOutline): every layer returns the correct glyph ids (テ=1589, ス=1576, ト=1591) and correct outlines, and the layout hands those ids to the renderer. Swapping the prefix font (Noto OTF to Noto TTC, or 17 replacement families to Hiragino Sans W3) leaves frame 150 byte-identical, so the box does not depend on the font file. The defect therefore lies above Wine's dwrite, in the WPF managed text stack (DirectWriteForwarder/PresentationCore) or YMM4 drawing, and is left unfixed because YMM4 must not be patched. Details: evidence/w1-stop-conditions-2026-12-03.md.
   - id: core.ui.ime
     tier: A
     status: pass_with_workaround
@@ -69,10 +69,10 @@ features:
     note: PNG and JPEG import through the image path and render in valid exports. Animated GIF imports through the video path; three current-candidate matched-setting exports are byte-identical and have distinct decoded frames at 0.5, 1.5 and 2.5 seconds. The historical one-time native stop has not reproduced in four controlled runs. Broader formats and Windows-reference comparison remain open.
   - id: core.media.audio
     tier: A
-    status: partial
-    dependencies: [ffmpeg, wine-audio]
+    status: fail
+    dependencies: [ffmpeg, wine-audio, mediafoundation, gstreamer]
     tests: [AUDIO001]
-    note: WAV and MP3 files imported through the public UI; both survive project persistence and produce non-silent encoded audio. Audible speaker output, 44.1 kHz, channel, and transform checks remain open.
+    note: On 4.57.0.1 Standard / macOS 27.2.1 (2026-12-05) file audio decodes to silence, so exported AAC tracks measure -91.0 dB even though the mux is correct (48 kHz stereo AAC, H.264 1080p60, 300 frames). The source WAV is non-silent (mean -11.7 dB), an AudioItem with an explicit $type loads and exports, and +mfplat tracing shows MF rejecting the file with "wav_byte_stream_plugin_factory Unsupported demuxer, status 0xc000007a". Wine's Media Foundation demuxers come from winegstreamer, whose LC_RPATH expects /Library/Frameworks/GStreamer.framework, which is absent on this host; disabling mfplat/mfreadwrite fails with "Unable to load DLL 'Mfplat.dll'", so YMM4 has no alternative path. The earlier non-silent result predates this clean runtime and does not reproduce on the current host; whether that host had GStreamer is unverified. Remedy is host-side: install the official GStreamer runtime (universal build), then re-run AUDIO001; YMM4M should also detect the missing framework and warn instead of exporting silence. See evidence/w1-stop-conditions-2026-12-03.md.
   - id: core.media.video
     tier: A
     status: partial

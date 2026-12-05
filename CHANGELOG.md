@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased — 2026-12-05: DirectWrite and audio root-cause boundary
+
+Documentation and test-fixture only; no change to the shipped runtime, the
+Wine patchset, the prefix layout, or the v1.0.7 DMG.
+
+### Added
+
+- Seven DirectWrite fixtures under `tests/fixtures/` that isolate the missing
+  glyph boxes (`テ`/`ト`) layer by layer: cmap scan, font fallback by range,
+  `IDWriteTextAnalyzer::GetGlyphs` across locales and script tags,
+  `IDWriteTextLayout::Draw` with the exact WPF parameters,
+  `IDWriteGlyphRunAnalysis` alpha textures, `IDWriteFontFace::GetGlyphRunOutline`,
+  and a system-collection coverage scan.
+- `tools/inspect-font-cmap.py` to dump cmap subtables and per-character glyph
+  ids from an OTF/TTF/TTC file.
+
+### Documented findings
+
+- Every Wine DirectWrite layer returns correct glyph ids (テ=1589, ス=1576,
+  ト=1591) and correct outlines for the YMM4 subtitle; swapping the prefix font
+  (Noto OTF → Noto TTC, 17 replacement families → Hiragino Sans W3) leaves the
+  exported frame byte-identical. The boxes therefore originate above Wine's
+  dwrite, in the WPF managed text stack, and stay unfixed because YMM4 must not
+  be patched.
+- File audio decodes to silence. Media Foundation rejects the source with
+  `Unsupported demuxer 0xc000007a`; Wine's MF demuxers require
+  `winegstreamer`, whose `LC_RPATH` expects `/Library/Frameworks/GStreamer.framework`,
+  absent on this host. Disabling `mfplat`/`mfreadwrite` fails with
+  `Unable to load DLL 'Mfplat.dll'`, so YMM4 has no alternative path. Remedy is
+  host-side (install the official GStreamer runtime).
+- `compatibility/features.yaml`: `core.media.audio` corrected from `partial` to
+  `fail` for the current host; `core.ui.japanese-fonts` note extended with the
+  measured boundary.
+
+See `evidence/w1-stop-conditions-2026-12-03.md`.
+
 ## 1.0.7 — 2026-12-03
 
 macOS 27.2.1 / YMM4 4.57.0.1 Standard audit release. EXTERNAL_ONLY, ad-hoc
