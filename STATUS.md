@@ -1,5 +1,11 @@
 # Status
 
+## Current branch, after v1.0.8 (2026-12-06)
+
+- **File audio:** the same isolated tone exported with sound from MP3 without GStreamer, but was silent from WAV. The same WAV recovered with a disposable Wine copy and GStreamer 1.28.2. The host warning now describes the WAV risk rather than all audio. See the [audio A/B](evidence/audio-gstreamer-ab-2026-12-06.md). Product integration and GUI playback remain unverified.
+- **Japanese subtitles:** the mixed-script sample retains the red outlines while the white fill shows boxes at テ and あ and omits subsequent kana. The isolated DirectWrite and Direct2D tests did not reproduce this. The earlier WPF attribution is not established; see the [fill-path A/B](evidence/glyph-fill-command-ab-2026-12-06.md).
+- The source changes are not in the existing v1.0.8 DMG. The sections below record the historical releases.
+
 ## v1.0.8 release (2026-12-05): silent-audio host notice
 
 v1.0.8 adds one user-visible behaviour and no runtime change: the host now

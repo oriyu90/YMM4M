@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Clarify the bilingual missing-GStreamer notice: WAV may be silent in an export, while the tested MP3 produced audio without the framework.
+- Record isolated WAV recovery and refine the mixed-script subtitle failure to the white fill path, without attributing it to WPF or shipping a runtime patch.
+
 ## 1.0.8 — 2026-12-05: silent-audio host notice, DirectWrite root-cause boundary
 
 Still **EXTERNAL_ONLY**, ad-hoc signed (no notarization). No change to the
