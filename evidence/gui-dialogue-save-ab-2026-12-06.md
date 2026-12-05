@@ -15,4 +15,11 @@
 
 新規起動し、既定の `Yukkuri Reimu` を選択した状態で `こんにちは` の表示を確認（`shots/ym27-r10-before-add.png`）。Add を押すと欄は空になったが、2秒後の画面に timeline item は表示されなかった（`shots/ym27-r10-after-add.png`）。その後 Ctrl+S を送っても、3回の短い観測内に Save ダイアログは現れず、ファイルは作られなかった。観測中の主窓はいずれも `enabled=1` / `foreground=1` / `WM_NULL` 応答ありで、可視 owner modal はなかった。入力前や起動時の状態とは異なり、主窓の全面ハングでもない。
 
-`round10-added-result.log` 25–35行、job exit 22（QA harness の「短時間内に Save 未観測」）。同じ起動の `isolation/gui-added-round10.log` に `YukkuriMovieMaker.Win32Service.exe` のロードが2回見える（666/999行）。観測期間内に `AquesTalk.dll` のロードは記録されていないが、ログの有無だけで内部原因を確定しない。次は Add 後の長めの観測で非同期処理を除外し、Win32Service の起動成否と合成・追加完了の対応を測る。音声生成、台詞の再読込、長時間後の回復はいずれも未確認。
+`round10-added-result.log` 25–35行、job exit 22（QA harness の「短時間内に Save 未観測」）。同じ起動の `isolation/gui-added-round10.log` に `YukkuriMovieMaker.Win32Service.exe` のロードが2回見える（666/999行）。観測期間内に `AquesTalk.dll` のロードは記録されていないが、ログの有無だけで内部原因を確定しない。次は Add 後の長めの観測で非同期処理を除外し、Win32Service の起動成否と合成・追加完了の対応を測る。音声生成、台詞の再読込は未確認。
+
+## 60秒追試とアプリ非依存の対照
+
+- 新規 GUI 起動で同じ Add を再試験。2 / 10 / 30 / 60秒の各時点で主窓は前景・有効・`WM_NULL` 応答あり。60秒後も項目・保存ダイアログなし。`round11-added-result.log` 185–211行、試験 exit 22。
+- Wine の `+process,+loaddll,+seh` で、起動時と Add 後の別々の `Win32Service.exe`（PE32 .NET Framework）が `libmono-2.0-x86.dll` をロードした後、両方とも `wow64cpu.dll+0x1139` で `c0000005`、読み取り先 `0x4ecd` を観測。`isolation/gui-added-round11.log` 696/1058–1089、1634/1955–1986行。Add 後のサービス障害を直接観測したが、修正後のエンドツーエンドによる因果確認は残る。
+- 別の scratch prefix で、`Console.WriteLine("HELLO_MANAGED pointer_bytes=" + IntPtr.Size)` だけのテストを Wine Mono 付属 `mcs` で `-platform:x64` / `-platform:x86` にビルド。x64 は `pointer_bytes=8` を出力して exit 0。x86 は出力前に同一 RVA・同一参照先で例外と Mono Native Crash Reporting、exit 3。`mono-control/run-{x64,x86}.log`。この障害はYMM4に依存せず、従来通過したネイティブPE32 `cmd.exe` と区別できる。
+- 対象オープンソース Wine バイナリで RVA `0x1139` の命令は `mov 0x4ecd(%rip),%edx`。[Wineの固定ソース](https://github.com/wine-mirror/wine/blob/db11d0fe6a169c457e23d007e20404643d067aa8/dlls/wow64cpu/cpu.c#L169-L196)では32→64ビットのシステムコール経路で `cs32_sel` を読む箇所に相当する。Rosetta側の命令解釈を含む原因機構は未確定。次はアプリ非依存の対照を使い、Wine開発用コピーで切替点の修正を検証する。既存ランタイム、YMM4バイナリ、システム設定は変更していない。
