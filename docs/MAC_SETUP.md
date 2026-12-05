@@ -25,7 +25,7 @@ Microsoft runtime/font、CrossOverを自動取得することはありません�
 ## 1. DMGからYMM4Mを入れる
 
 1. `YMM4M-1.0.8-arm64.dmg` のSHA-256をリリースのchecksumsと照合します。
-   - 音声ファイルを使う場合は、公式GStreamerランタイム（universal版、`/Library/Frameworks/GStreamer.framework`）が必要です。無い場合、YMM4は音声を取り込めず、書き出したMP4の音声は無音（-91 dB）になります。YMM4Mはこの状態を起動時に警告します。
+   - WAV を使用する場合は、短いテストを書き出して音声を確認してください。macOS 27.2.1／YMM4 4.57.0.1 Standard の試験では、GStreamer なしで WAV が無音になりましたが、同じ音源の MP3 は有音でした。MP3 に変換して試す場合は原本を保持してください。
 2. DMGを開き、`YMM4M.app` を `Applications` へドラッグします。
 3. **マウントしたDMGの中から直接起動しないでください**（translocationで設定保存先が変わります）。必ずコピー後のApplications側を開きます。
 4. 初回は右クリック（またはControl+クリック）→「開く」で起動します。

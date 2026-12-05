@@ -1598,6 +1598,9 @@ func testSilentAudioNotice() throws {
                "silent-audio notice dropped the GStreamer path")
     try expect(missingJA.contains("GStreamer") && missingEN.contains("GStreamer"),
                "silent-audio notice dropped the GStreamer name")
+    try expect(missingJA.contains("WAV") && missingJA.contains("検証した MP3")
+                   && missingEN.contains("WAV audio may be silent") && missingEN.contains("tested MP3"),
+               "notice must distinguish WAV risk from the observed MP3 result")
     try expect(HostCompatibility.gstreamerFrameworkPath == "/Library/Frameworks/GStreamer.framework",
                "GStreamer path moved away from the location winegstreamer links against")
 }

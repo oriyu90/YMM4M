@@ -31,15 +31,10 @@ public enum HostCompatibility {
     /// backend (`winegstreamer`) links against.
     public static let gstreamerFrameworkPath = "/Library/Frameworks/GStreamer.framework"
 
-    /// Non-blocking notice for the host-level audio prerequisite.
-    ///
-    /// YMM4 imports audio files through Windows Media Foundation. Wine serves
-    /// those demuxers from `winegstreamer`, which needs the official GStreamer
-    /// framework; without it every audio item decodes to silence and an export
-    /// still "succeeds" with a -91 dB AAC track (measured on 2026-12-05).
-    /// Returning a notice keeps that silent failure from looking like success.
-    /// The check is a plain path test so it can be exercised without the
-    /// framework installed.
+    /// Non-blocking notice for a known WAV import risk. The standard-path
+    /// check does not establish decoder health or detect private runtimes.
+    /// In the 4.57.0.1 Standard A/B, WAV was silent without GStreamer while
+    /// the same source encoded as MP3 produced non-silent output.
     public static func silentAudioNotice(
         frameworkAvailable: Bool = FileManager.default.fileExists(atPath: gstreamerFrameworkPath),
         language: CoreLanguage = .current
@@ -47,9 +42,9 @@ public enum HostCompatibility {
         guard !frameworkAvailable else { return nil }
         switch language {
         case .japanese:
-            return "注意: GStreamer ランタイム（\(gstreamerFrameworkPath)）が見つかりません。この状態では音声ファイルを取り込んでも無音になり、書き出したMP4の音声も無音（-91 dB）になります。音声を使う場合は公式GStreamer（universal版）を導入してください。"
+            return "注意: 標準の場所（\(gstreamerFrameworkPath)）に GStreamer が見つかりません。WAV を使うと書き出しが無音になることがあります。短い書き出しで音声を確認してください。検証した MP3 はこの環境でも有音でした。"
         case .english:
-            return "Note: the GStreamer runtime (\(gstreamerFrameworkPath)) was not found. Audio files imported without it decode to silence, and exported MP4 audio is silent (-91 dB). Install the official GStreamer runtime (universal build) to use audio."
+            return "Note: GStreamer was not found at its standard path (\(gstreamerFrameworkPath)). WAV audio may be silent in exports. Check the audio in a short test export. The tested MP3 produced sound without this framework."
         }
     }
 }

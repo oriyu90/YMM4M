@@ -69,10 +69,10 @@ features:
     note: PNG and JPEG import through the image path and render in valid exports. Animated GIF imports through the video path; three current-candidate matched-setting exports are byte-identical and have distinct decoded frames at 0.5, 1.5 and 2.5 seconds. The historical one-time native stop has not reproduced in four controlled runs. Broader formats and Windows-reference comparison remain open.
   - id: core.media.audio
     tier: A
-    status: fail
+    status: partial
     dependencies: [ffmpeg, wine-audio, mediafoundation, gstreamer]
     tests: [AUDIO001]
-    note: On 4.57.0.1 Standard / macOS 27.2.1 (2026-12-05) file audio decodes to silence, so exported AAC tracks measure -91.0 dB even though the mux is correct (48 kHz stereo AAC, H.264 1080p60, 300 frames). The source WAV is non-silent (mean -11.7 dB), an AudioItem with an explicit $type loads and exports, and +mfplat tracing shows MF rejecting the file with "wav_byte_stream_plugin_factory Unsupported demuxer, status 0xc000007a". Wine's Media Foundation demuxers come from winegstreamer, whose LC_RPATH expects /Library/Frameworks/GStreamer.framework, which is absent on this host; disabling mfplat/mfreadwrite fails with "Unable to load DLL 'Mfplat.dll'", so YMM4 has no alternative path. The earlier non-silent result predates this clean runtime and does not reproduce on the current host; whether that host had GStreamer is unverified. Remedy is host-side: install the official GStreamer runtime (universal build), then re-run AUDIO001; YMM4M should also detect the missing framework and warn instead of exporting silence. See evidence/w1-stop-conditions-2026-12-03.md.
+    note: On 4.57.0.1 Standard / macOS 27.2.1 (2026-12-06), the same tone imported as a single AudioItem produced AAC mean -17.8 dB from MP3 without GStreamer, but zero PCM (-91.0 dB as reported by volumedetect) from WAV. WAV recovered to -17.8 dB using a disposable runtime copy with GStreamer 1.28.2 and a restricted plugin set. The Media Foundation Unsupported demuxer warning occurred even on the recovered run. No system installation or product integration was tested. GUI playback and other codecs remain unverified. See evidence/audio-gstreamer-ab-2026-12-06.md.
   - id: core.media.video
     tier: A
     status: partial
