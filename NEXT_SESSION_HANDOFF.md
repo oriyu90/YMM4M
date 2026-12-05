@@ -4,7 +4,7 @@
 
 - 同一音源の [WAV/MP3 比較](evidence/audio-gstreamer-ab-2026-12-06.md)で、標準構成のMP3は有音、WAVは無音。GStreamer を作業用ランタイムだけに追加した陽性対照では WAV が有音へ回復。ソースの日英警告を訂正済み（`2fc1688`）。既存DMGの変更・システム導入なし。
 - [混在字幕の白塗り試験](evidence/glyph-fill-command-ab-2026-12-06.md)で過去のWPF原因断定を撤回した（`877a3e3`）。次は実アプリの記録時と再生時のGID・字送りを比較し、公開APIの再現なしにパッチを採用しない。
-- 隔離GUIの入力なし対照で Ctrl+S が開くことを確認。入力ありの保存・再読込、GUI合成有音は別々に判定する。起動時復元・関連付け確認のモーダルや、ダイアログ後の前景喪失と混同しない。
+- [隔離GUIの保存 A/B](evidence/gui-dialogue-save-ab-2026-12-06.md)では入力なし・入力のみ（未追加）で Ctrl+S が開いた。追加後は未達。別の x86 Wine Mono 対照でも WoW64 例外が再現するが、これが GUI 保存失敗の必要十分な原因とは未確定。追加後の保存・再読込と GUI 合成有音は別々に判定する。
 
 ## 0-P. v1.0.8 リリース済み（2026-12-05）
 
@@ -12,7 +12,7 @@
 
 ## 0-O. 2026-12-05 原因境界の確定（欠字と音声）
 
-**この節を最初に読む。** 詳細と実測表は [evidence/w1-stop-conditions-2026-12-03.md](evidence/w1-stop-conditions-2026-12-03.md)。
+**履歴（現行判定は 0-Q）。** 当時の実測表は [evidence/w1-stop-conditions-2026-12-03.md](evidence/w1-stop-conditions-2026-12-03.md)。次の行の WPF 帰属と全ファイル音声への一般化は、その後の A/B 結果により撤回済み。
 
 - **欠字（テ/ト）は Wine の欠陥ではない。** Wine の DirectWrite 全層（cmap、`MapCharacters`、`GetGlyphs`、`IDWriteTextLayout::Draw`、`IDWriteGlyphRunAnalysis`、`GetGlyphRunOutline`）が正しい GID（テ=1589 / ス=1576 / ト=1591）と字形を返すことを 7 本の fixture で実測。prefix のフォントを差し替えても書き出しフレームはバイト一致。原因は WPF マネージドテキスト層にあり、YMM4 改変禁止のため未修正。上流報告の材料は `tests/fixtures/dwrite-*.cpp`。
 - **音声は無音。** YMM4 は音声取り込みを Media Foundation に委譲し、Wine の MF デマルチプレクサは `winegstreamer` 経由。`/Library/Frameworks/GStreamer.framework` が無いため `Unsupported demuxer 0xc000007a` となり、AAC が −91 dB で書き出される（多重化自体は正常）。`mfplat` を無効化すると `Unable to load DLL 'Mfplat.dll'` で YMM4 に代替経路は無い。**修復はホスト側**: 公式 GStreamer ランタイム（universal 版）を導入し AUDIO001 を再実行。YMM4M 側は起動時診断で GStreamer 不在を検出して警告する改善を推奨。

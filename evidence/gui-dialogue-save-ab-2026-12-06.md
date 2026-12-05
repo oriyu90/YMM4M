@@ -34,3 +34,20 @@
 | x86 | exit 3、RVA `0x1139`、読取先 `0x4ecd` | exit 3、**別の RVA `0x12e0`、読取先 `0x7e3a`** |
 
 二つ目の命令も `jmp *0x7e3a(%rip)` で、例外が示す読取先は低位の変位値そのものだった。一命令の置換では元の例外を越えるだけで、x86 .NET 全体は回復しない。広い RIP 相対読み取りの問題を疑う根拠だが、Rosetta と Wine の責任分界や一般的修正方法は未確定。実験ログは `YMM4M-mac27-work/ym27-fix4/wow64-thunk-ab/run-{x64,x86}.log`。元モジュールのハッシュ不変を再確認し、GUIでの使用や配布はしていない。
+
+### 上流報告との照合（2026-12-06）
+
+[WineHQ Bug 58197](https://bugs.winehq.org/show_bug.cgi?id=58197#c1) は Wine 10.7 の 32-bit Wine Mono で `Wow64SystemServiceEx` のインポート thunk に例外が出たと報告しており、同じ呼出し境界を疑う独立根拠になる。報告者の環境でも同じタイマー呼出しが以前に成功しており、常時壊れる経路ではない。この実機のロードログでは `wow64cpu` のベースは `0x7bf20000` で、二つのメモリオペランドの正しいアドレスはどちらもそのモジュール内（RVA `0x600c` / `0x9120`）。変位の到達範囲外や LDT 非対応を直接原因とは判定できない。
+
+### 固定ソース再ビルドと命令モードの対照
+
+Wine `db11d0fe6a169c457e23d007e20404643d067aa8` の新規ソース展開から `wow64cpu.dll` のみをビルド。未変更ソース版と、selector / dispatcher / syscall IAT の RIP 相対アクセスを PE 再配置付き絶対アドレスに置換した診断版を、それぞれ専用ランタイム・専用 prefix で実行した。値の固定埋め込みは行っていない（作業ディレクトリ `YMM4M-mac27-work/ym27-fix4/wow64-thunk-ab/` の `absolute-asm-variant.py` と `run-source-variant.sh`）。
+
+| 自作対照 | 無変更再ビルド | 絶対アドレス診断版 |
+|---|---|---|
+| x64 | exit 0、`pointer_bytes=8` | exit 0、`pointer_bytes=8` |
+| x86 | exit 3、RVA `0x1139`、読取先 `0x4ecd` | exit 3、RVA `0x113f`、読取先 `0x30` |
+
+診断版の RVA `0x1139` は 64-bit では `movabs $cs32_sel,%rdx` の10バイト命令で、例外位置 `0x113f` はその即値の途中。一方、32-bit として解釈すると `dec %eax`、`mov $0x7bf1600c,%edx`、続いて RVA `0x113f` の `add %al,(%eax)` になる。例外コンテキストの `EDX=0x7bf1600c`、`EAX=0x30`、読取先 `0x30` はこの解釈と一致する。従って RIP 相対参照だけの書換えは不採用。**故障した箇所の 32-bit 解釈を強く支持するが、切替が崩れる条件や責任コンポーネントは未確定**。本試験では GUI を実行していない。既存モジュールの SHA-256 は前節の値から不変。
+
+再ビルド DLL SHA-256: 未変更 `1e8d3cb1159b28883bdee01bace698e57eb1b47e783e87b991d54639ecfda31f`、絶対版 `242015646b369f900951b6438ca346d47a8c017287f12da800d2d65c22602cbc`。生ログは作業ディレクトリの `source-run-{baseline,absolute}/run-{x86,x64}.log`。
