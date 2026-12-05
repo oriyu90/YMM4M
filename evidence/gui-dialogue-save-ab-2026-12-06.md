@@ -23,3 +23,14 @@
 - Wine の `+process,+loaddll,+seh` で、起動時と Add 後の別々の `Win32Service.exe`（PE32 .NET Framework）が `libmono-2.0-x86.dll` をロードした後、両方とも `wow64cpu.dll+0x1139` で `c0000005`、読み取り先 `0x4ecd` を観測。`isolation/gui-added-round11.log` 696/1058–1089、1634/1955–1986行。Add 後のサービス障害を直接観測したが、修正後のエンドツーエンドによる因果確認は残る。
 - 別の scratch prefix で、`Console.WriteLine("HELLO_MANAGED pointer_bytes=" + IntPtr.Size)` だけのテストを Wine Mono 付属 `mcs` で `-platform:x64` / `-platform:x86` にビルド。x64 は `pointer_bytes=8` を出力して exit 0。x86 は出力前に同一 RVA・同一参照先で例外と Mono Native Crash Reporting、exit 3。`mono-control/run-{x64,x86}.log`。この障害はYMM4に依存せず、従来通過したネイティブPE32 `cmd.exe` と区別できる。
 - 対象オープンソース Wine バイナリで RVA `0x1139` の命令は `mov 0x4ecd(%rip),%edx`。[Wineの固定ソース](https://github.com/wine-mirror/wine/blob/db11d0fe6a169c457e23d007e20404643d067aa8/dlls/wow64cpu/cpu.c#L169-L196)では32→64ビットのシステムコール経路で `cs32_sel` を読む箇所に相当する。Rosetta側の命令解釈を含む原因機構は未確定。次はアプリ非依存の対照を使い、Wine開発用コピーで切替点の修正を検証する。既存ランタイム、YMM4バイナリ、システム設定は変更していない。
+
+## selector 読み取り命令の A/B（診断のみ）
+
+ベースの `wow64cpu.dll` SHA-256 `cbbf4d054d5488e19d82ea24e7c280c3408ee43b00fce708d1b559acada9d21e` を照合し、破棄可能な Wine のコピーのみで、RVA `0x1139` の読み取り命令を、この環境の例外コンテキストで観測した selector `0x0107` を使う同長命令列に置き換えた。本試験の即値はホスト限定の診断で、移植性を持たず、製品採用不可。
+
+| 自作対照 | 未変更 | 診断コピー |
+|---|---|---|
+| x64 | exit 0 | exit 0 |
+| x86 | exit 3、RVA `0x1139`、読取先 `0x4ecd` | exit 3、**別の RVA `0x12e0`、読取先 `0x7e3a`** |
+
+二つ目の命令も `jmp *0x7e3a(%rip)` で、例外が示す読取先は低位の変位値そのものだった。一命令の置換では元の例外を越えるだけで、x86 .NET 全体は回復しない。広い RIP 相対読み取りの問題を疑う根拠だが、Rosetta と Wine の責任分界や一般的修正方法は未確定。実験ログは `YMM4M-mac27-work/ym27-fix4/wow64-thunk-ab/run-{x64,x86}.log`。元モジュールのハッシュ不変を再確認し、GUIでの使用や配布はしていない。
