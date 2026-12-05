@@ -51,3 +51,37 @@ Wine `db11d0fe6a169c457e23d007e20404643d067aa8` の新規ソース展開から `
 診断版の RVA `0x1139` は 64-bit では `movabs $cs32_sel,%rdx` の10バイト命令で、例外位置 `0x113f` はその即値の途中。一方、32-bit として解釈すると `dec %eax`、`mov $0x7bf1600c,%edx`、続いて RVA `0x113f` の `add %al,(%eax)` になる。例外コンテキストの `EDX=0x7bf1600c`、`EAX=0x30`、読取先 `0x30` はこの解釈と一致する。従って RIP 相対参照だけの書換えは不採用。**故障した箇所の 32-bit 解釈を強く支持するが、切替が崩れる条件や責任コンポーネントは未確定**。本試験では GUI を実行していない。既存モジュールの SHA-256 は前節の値から不変。
 
 再ビルド DLL SHA-256: 未変更 `1e8d3cb1159b28883bdee01bace698e57eb1b47e783e87b991d54639ecfda31f`、絶対版 `242015646b369f900951b6438ca346d47a8c017287f12da800d2d65c22602cbc`。生ログは作業ディレクトリの `source-run-{baseline,absolute}/run-{x86,x64}.log`。
+
+### モード切替の実測（2026-12-06 続き）
+
+`BTCpuResetToConsistentState` に診断ログを入れた再ビルド版（DLL SHA-256 `eae52cd569267d8eb284423789aaf3fef7ec3887b80b315ce13069fd63ed8e9b`）を専用ランタイム・専用 prefix で実行し、フォルト直後の機械状態を直接取得した（`source-run-reset-trace/run-x86.log`、`WINEDEBUG=+wow`）。
+
+```
+sels cs64=002b cs32=0107 ss32=0023
+reset32 cs=0107 rip=000000007bf11139 rsp=000000007a9939d8 rbp=000000000022f0c4
+        eax=00000031 ebx=00000000 ecx=00c12546 edx=f4d3607a esi=0022f0b3 edi=00243fa2
+```
+
+- フォルト時の実セグメントは **CS=0x0107（32ビット用セレクタ）**。ソース上、`BTCpuResetToConsistentState` は `SegCs != cs64_sel` のときだけ 32ビット例外として rewind する（[pin済みソース](https://github.com/wine-mirror/wine/blob/db11d0fe6a169c457e23d007e20404643d067aa8/dlls/wow64cpu/cpu.c) L428-443）。つまり **CPU は 64ビット移行コードに入ったのに 32ビットモードのまま実行し、誤デコード列の最初の無効メモリアクセスで落ちた** ことになる。
+- Wine はここで rip を `syscall_32to64` 先頭へ巻き戻して再試行する（L434-438）。再試行も同じ経路を通るため、二次例外 → 未処理例外に至る。観測された「別命令での二次例外」「relay 下での例外アドレス移動」はこの rewind+retry と誤デコード列のデータ依存で説明できる。
+
+自作ネイティブ x86 対照（`YMM4M-mac27-work/ym27-fix4/wow64-boundary/`、mingw 静的リンク、各条件を独立プロセスで実行）は **全部 exit 0** で、同一段差を大量に通過した。各行は成功時の出力を確認済み。
+
+| 対照 | 結果 |
+|---|---|
+| 基本出力 + QPC 数回 | exit 0 |
+| VEH 登録後の QPC | exit 0 |
+| RWX ページへ自作コード書込み + 実行 + FlushInstructionCache + QPC | exit 0 |
+| QPC 1000回ループ | exit 0 |
+| x86 DLL ロード（DllMain 内 QPC） | exit 0 |
+| サブスレッドから QPC 100回 / 重い malloc・浮動小数点後の QPC / 両方の組合せ | exit 0 |
+| **NULL 読み AV を VEH の CONTINUE_EXECUTION で100回継続した後の QPC** | exit 0 |
+| **mscorlib.dll（2.4MB PE32）の LoadLibrary / FreeLibrary 後の QPC** | exit 0 |
+
+一方、同じ prefix で **libmono-2.0-x86.dll を自作ネイティブ x86 ホストから直接 `LoadLibrary` し `mono_jit_init` を呼ぶだけ** の対照（mscorlib ロード直後）が同一の `wow64cpu+0x1139` / read `0x4ecd` で異常終了した（`probe3.log`、exit は Mono 側ハンドラ後の残存で timeout）。Wine の mscoree ランチャーを介さないため、**故障は Wine Mono ランタイム自体の初期化内で発生し、ランチャー非依存**。
+
+### 判定と残る不確実性
+
+- 確定: 故障点は wow64cpu の 32→64 移行コードを **32ビットモードで実行した** ときの誤デコード。Wine は rewind+retry で救済を試みるが成功しない。ネイティブ x86 コードからの同じ移行は大量に成功するため、**ljmp によるモード切替が条件付きで失敗する環境要因（Rosetta の変換挙動が最有力）が、Wine Mono の初期化中に成立している**。上流の即値化・GOT 系修正案はこの機構には効かない。
+- 未確定: モード切替が失敗する成立条件（Wine Mono 初期化のどの操作が境界か）、責任の Wine/Rosetta 分割、一般修正。relay 下では例外位置が移動（RVA `0x123d`）しており、成立条件はタイミング依存の可能性がある。
+- 本試験で GUI・YMM4 本体・製品ランタイム・DMG は変更していない。診断版は破棄可能コピーのみ。
