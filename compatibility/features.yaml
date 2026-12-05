@@ -60,7 +60,7 @@ features:
     status: unsupported
     dependencies: [optional-plugin, wpf]
     tests: [VOICE001]
-    note: Vanilla YMM4 Lite does not include AquesTalk1. VoiceItem projects selecting the public AquesTalk1 voice reach an AquesTalk1 modal, but its WPF surface is black and exposes no accessible child controls under the current candidate. The plug-in was not installed because its component and license scope are intentionally deferred to the release audit.
+    note: On 4.57.0.1 Standard (2026-12-05) the official AquesTalk1 engines ship in editor/Resources/AquesTalk (PE32 DLLs per voice) and load under this runtime's WoW64 — a 32-bit probe resolves AquesTalk_Synthe. Headless --encode never invokes synthesis (WINEDEBUG=+loaddll shows zero AquesTalk loads; VoiceItem.VoiceLength stays 00:00:00 and VoiceCache None), so voice items export silent; voice audio requires a GUI synthesis pass first. Vanilla YMM4 Lite does not include AquesTalk1; VoiceItem projects selecting the public AquesTalk1 voice there reach an AquesTalk1 modal whose WPF surface is black with no accessible child controls. The plug-in was not installed because its component and license scope are intentionally deferred to the release audit. See evidence/w1-stop-conditions-2026-12-03.md.
   - id: core.media.image
     tier: A
     status: partial

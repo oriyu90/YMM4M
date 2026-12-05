@@ -56,6 +56,19 @@
 4. その結果、音声アイテムは無音として扱われ、**エンコード/多重化は正常なのに AAC トラックが −91 dB になる**。
 5. YMM4 側に MF を使わない代替経路は無い（A6）。
 
+### 2.4 VoiceItem（AquesTalk1）が無音であることの切り分け（2026-12-05 追加）
+
+| # | 実験 | 結果 |
+|---|---|---|
+| V1 | `qa-serif.ymmp` の VoiceItem 状態 | `VoiceLength = 00:00:00`、`VoiceCache = None`（音声未生成） |
+| V2 | `WINEDEBUG=+loaddll` 付き `--encode`（`w3-audio.ymmp`） | 621 DLL ロードのうち **AquesTalk 関連は 0**。NAudio.Core/Wasapi と MFplat はロードされる → ヘッドレス encode は音声合成を**呼ばない** |
+| V3 | 同梱エンジンの実体 | `editor/Resources/AquesTalk/aq1v2/<voice>/AquesTalk.dll` は **PE32 (32-bit)**。4.57.0.1 Standard が公式に同梱 |
+| V4 | ランタイムの 32-bit 対応 | `lib/wine/i386-windows` に PE 812 本。`i386-windows/cmd.exe` を実行して `HELLO_FROM_32BIT` を出力 — **new-WoW64 が動作** |
+| V5 | エンジンのロード試験 | 32-bit プローブで `C:\windows\temp\AquesTalk.dll` を `LoadLibraryA` → 成功、`AquesTalk_Synthe` をエクスポート。`Z:` 経由の非 ASCII パスでは gle=126（`LoadLibraryA` の ANSI 制約。YMM4 は相対/ワイドパスで使うため障害ではない） |
+| V6 | `AquesTalk_Synthe` の直接呼び出し | stdcall/cdecl の 2 水準で NULL phont 呼び出しは page fault。シグネチャ推測は 2 回で打ち切り（規則遵守）。呼び出し規約の確定は YMM4 の実装依存のため不要 — V2 により「呼ばれていない」ことだけで無音は説明される |
+
+**結論**: VoiceItem の無音は「ヘッドレス `--encode` では合成が走らず、`VoiceLength=0` のまま出力される」こと。エンジン DLL は本ホストでロード可能（V4/V5）であり、合成は GUI（項目追加・再生・音声長の再計算）でトリガされる。CLI のみで有音にするには GUI で一度音声を生成して `VoiceCache`/`VoiceLength` を確定させたプロジェクトが必要。
+
 ### 2.3 修復手順（コード変更不要・ホスト前提条件）
 
 - 公式 GStreamer ランタイム（universal macOS パッケージ、`/Library/Frameworks/GStreamer.framework`）を導入すると `winegstreamer` がロード可能になり、MF 経由の WAV/MP3 読み込みが成立する見込み。
