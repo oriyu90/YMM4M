@@ -12,7 +12,7 @@
 
 | # | 対象層 | 手法 | 結果 |
 |---|---|---|---|
-| G1 | フォント cmap | `tools/inspect-font-cmap.py` で `NotoSansCJKjp-Regular.otf` の全 cmap サブテーブルを走査 | platform 0/3 encoding 4/10 (format 12) で `テ=1589, ス=1576, ト=1591`。format 4 サブテーブルは BMP 外のみで 0 を返すが、Wine は format 12 を選択する |
+| G1 | フォント cmap | `tools/inspect-font-cmap.py` で `NotoSansCJKjp-Regular.otf` の全 cmap サブテーブルを走査 | **全サブテーブルが正しい**: format 4 (0,3)/(3,1) と format 12 (0,4)/(3,10) のいずれも `テ=1589, ス=1576, ト=1591`。Wine は選好順位 `\{3,10\}` により format 12 を使用する。（訂正: 初版は format 4 が 0 を返すと記載したが、これは本ツールの `segCountX2` 読み取り位置バグ（off+4 → 正しくは off+6）による誤出力だった。2026-12-05 に修正し `tests/unit/test_inspect_font_cmap.py` で回帰固定） |
 | G2 | Byte-stream フォールバック | `tests/fixtures/dwrite-fallback-range-probe.cpp`（`IDWriteFontFallback::MapCharacters` を範囲単位で実行） | 全体/漢字/カナ/ひらがな/単字のすべてで `Noto Sans CJK JP` にマップ。`HasCharacter` は全字 1 |
 | G3 | シェーピング | `tests/fixtures/dwrite-wpf-glyph-probe.cpp`（`IDWriteTextAnalyzer::GetGlyphs`、locale = 空 / ja-JP / en-US、script = hani/kana/hira/jpan/DFLT） | 全 30 通りで `テ=1589, ス=1576, ト=1591`。GSUB 適用後も不変 |
 | G4 | テキストレイアウト（WPF と同一条件） | `tests/fixtures/dwrite-textlayout-dump-probe.cpp`（`Arial` 45pt・1920px・range 設定後に `IDWriteTextLayout::Draw`） | 得られた glyph run は `20209,20745,37829` / `1589,1576,1591` / `1459,1461,1463,1465,1467`。**WPF が受け取る GID は正しい** |

@@ -29,7 +29,11 @@ def read_tables(data, face_index=0):
 
 
 def parse_format4(data, off):
-    length, seg_count_x2 = struct.unpack_from(">HH", data, off + 2)
+    # Layout matches Wine's dlls/dwrite/opentype.c: format@0, length@2,
+    # language@4, segCountX2@6, searchRange@8, entrySelector@10,
+    # rangeShift@12, endCode[]@14.
+    length = struct.unpack_from(">H", data, off + 2)[0]
+    seg_count_x2 = struct.unpack_from(">H", data, off + 6)[0]
     seg_count = seg_count_x2 // 2
     ends = struct.unpack_from(f">{seg_count}H", data, off + 14)
     starts = struct.unpack_from(f">{seg_count}H", data, off + 16 + seg_count_x2)
