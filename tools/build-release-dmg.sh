@@ -7,7 +7,7 @@
 #   notice   first-run notice installed as READ-ME-FIRST.txt
 #            (default: release-drafts/RELEASE_DMG_NOTICE.txt)
 #   audit    executed license audit installed alongside the app
-#            (default: LEGAL-AUDIT-v1.0.7.md)
+#            (default: LEGAL-AUDIT-v1.0.8.md)
 #
 # Relative notice/audit paths resolve under the repository root; absolute
 # paths are used as-is.
@@ -24,9 +24,9 @@ fi
 
 app=$1
 destination=$2
-version=${3:-1.0.7}
+version=${3:-1.0.8}
 notice_arg=${4:-release-drafts/RELEASE_DMG_NOTICE.txt}
-audit_arg=${5:-LEGAL-AUDIT-v1.0.7.md}
+audit_arg=${5:-LEGAL-AUDIT-v1.0.8.md}
 repository_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 case "$notice_arg" in
     /*) notice=$notice_arg ;;

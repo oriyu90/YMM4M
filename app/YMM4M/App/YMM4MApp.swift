@@ -840,6 +840,9 @@ private struct ContentView: View {
                 if let hostNotice = HostCompatibility.untestedOSNotice() {
                     status += "\n" + hostNotice
                 }
+                if let audioNotice = HostCompatibility.silentAudioNotice() {
+                    status += "\n" + audioNotice
+                }
             } catch {
                 status = error.localizedDescription
             }
@@ -890,10 +893,16 @@ private struct ContentView: View {
                     if projectURL != nil, let hostNotice = HostCompatibility.untestedOSNotice() {
                         status += "\n" + hostNotice
                     }
+                    if projectURL != nil, let audioNotice = HostCompatibility.silentAudioNotice() {
+                        status += "\n" + audioNotice
+                    }
                 } else {
                     status = L.statusLaunched
                     if let hostNotice = HostCompatibility.untestedOSNotice() {
                         status += "\n" + hostNotice
+                    }
+                    if let audioNotice = HostCompatibility.silentAudioNotice() {
+                        status += "\n" + audioNotice
                     }
                 }
             } catch {

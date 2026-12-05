@@ -1,5 +1,16 @@
 # Status
 
+## v1.0.8 release (2026-12-05): silent-audio host notice
+
+v1.0.8 adds one user-visible behaviour and no runtime change: the host now
+tells the user when the GStreamer runtime is missing, because YMM4 imports
+audio through Media Foundation and Wine's demuxers come from `winegstreamer`.
+Previously that failure was silent — the export completed and produced an AAC
+track at −91 dB. The notice appears at the settings gate and after
+launch/open, in Japanese and English. `evidence/w1-stop-conditions-2026-12-03.md`
+records the measurement that led here, including the DirectWrite boundary for
+the missing glyphs.
+
 ## v1.0.7 release (2026-12-03): macOS 27.2.1 / YMM4 4.57.0.1 Standard audit
 
 On Apple M3 Ultra / macOS 27.2.1 (26B131), the supplied official Standard

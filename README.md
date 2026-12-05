@@ -40,7 +40,7 @@ runtime、prefix、YMM4は旧versionを保持し、検証後だけ`current`を�
 開き方、日本語入力補助は
 [MacでYMM4を開く手順](docs/MAC_SETUP.md)を参照してください。
 
-Wine/DXMTを同梱する将来のリリースに向けた全面監査・署名・公証の実行手順は[NEXT_SESSION_FULL_AUDIT_RELEASE_RUNBOOK.md](NEXT_SESSION_FULL_AUDIT_RELEASE_RUNBOOK.md)を参照してください。ライセンス判定は[LEGAL-AUDIT-v1.0.7.md](LEGAL-AUDIT-v1.0.7.md)です。
+Wine/DXMTを同梱する将来のリリースに向けた全面監査・署名・公証の実行手順は[NEXT_SESSION_FULL_AUDIT_RELEASE_RUNBOOK.md](NEXT_SESSION_FULL_AUDIT_RELEASE_RUNBOOK.md)を参照してください。ライセンス判定は[LEGAL-AUDIT-v1.0.8.md](LEGAL-AUDIT-v1.0.8.md)です。
 
 ## 開発
 

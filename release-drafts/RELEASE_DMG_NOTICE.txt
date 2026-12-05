@@ -1,4 +1,4 @@
-YMM4M 1.0.7
+YMM4M 1.0.8
 
 This disk image contains YMM4M's own software only.
 

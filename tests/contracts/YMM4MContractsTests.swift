@@ -1578,6 +1578,30 @@ func testHostCompatibilityNotice() throws {
     )
 }
 
+// MARK: - Silent-audio host prerequisite (GStreamer / Media Foundation)
+
+func testSilentAudioNotice() throws {
+    // With the framework present the host is silent about audio.
+    try expect(
+        HostCompatibility.silentAudioNotice(frameworkAvailable: true, language: .japanese) == nil
+            && HostCompatibility.silentAudioNotice(frameworkAvailable: true, language: .english) == nil,
+        "host with GStreamer received a silent-audio notice"
+    )
+
+    guard let missingJA = HostCompatibility.silentAudioNotice(frameworkAvailable: false, language: .japanese),
+          let missingEN = HostCompatibility.silentAudioNotice(frameworkAvailable: false, language: .english) else {
+        throw ContractFailure.failed("host without GStreamer received no silent-audio notice")
+    }
+    try expectBilingualPair(missingJA, missingEN, "silentAudioNotice")
+    try expect(missingJA.contains(HostCompatibility.gstreamerFrameworkPath)
+                   && missingEN.contains(HostCompatibility.gstreamerFrameworkPath),
+               "silent-audio notice dropped the GStreamer path")
+    try expect(missingJA.contains("GStreamer") && missingEN.contains("GStreamer"),
+               "silent-audio notice dropped the GStreamer name")
+    try expect(HostCompatibility.gstreamerFrameworkPath == "/Library/Frameworks/GStreamer.framework",
+               "GStreamer path moved away from the location winegstreamer links against")
+}
+
 // MARK: - v1.0.2: whitespace-free compile cache (setup hardening)
 
 func testCompileCacheRootAvoidsWhitespace() throws {
@@ -1627,6 +1651,7 @@ struct ContractTests {
         try testRosettaAvailabilityDecision()
         try testArchBridgeAndLiveRosettaProbe()
         try testHostCompatibilityNotice()
+        try testSilentAudioNotice()
         try testCompileCacheRootAvoidsWhitespace()
         try testCleanRuntimeSchema2ProvenanceGate()
         try testTextInputBridgePathAndLimits()

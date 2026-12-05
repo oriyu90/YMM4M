@@ -1,11 +1,19 @@
 # Changelog
 
-## Unreleased — 2026-12-05: DirectWrite and audio root-cause boundary
+## 1.0.8 — 2026-12-05: silent-audio host notice, DirectWrite root-cause boundary
 
-Documentation and test-fixture only; no change to the shipped runtime, the
-Wine patchset, the prefix layout, or the v1.0.7 DMG.
+Still **EXTERNAL_ONLY**, ad-hoc signed (no notarization). No change to the
+shipped runtime, the Wine patchset, or the prefix layout.
 
 ### Added
+
+- A non-blocking host notice (`HostCompatibility.silentAudioNotice`) that
+  reports a missing GStreamer runtime, because YMM4 imports audio through
+  Media Foundation and Wine serves those demuxers from `winegstreamer`. Without
+  it an export still "succeeds" with a −91 dB AAC track. Shown at the settings
+  gate and after launching/opening, in JA and EN, and covered by
+  `testSilentAudioNotice`.
+- The audio prerequisite is documented in `docs/MAC_SETUP.md`.
 
 - Seven DirectWrite fixtures under `tests/fixtures/` that isolate the missing
   glyph boxes (`テ`/`ト`) layer by layer: cmap scan, font fallback by range,

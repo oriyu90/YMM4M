@@ -2,7 +2,7 @@
 
 ## 最初に知っておくこと
 
-YMM4M **v1.0.7**（EXTERNAL_ONLY）です。YMM4本体はユーザーが公式配布物を
+YMM4M **v1.0.8**（EXTERNAL_ONLY）です。YMM4本体はユーザーが公式配布物を
 用意します。画面の確認項目へ同意して「互換環境を一括インストール」を押し、
 公式YMM4 ZIPとメディア・プロジェクト用フォルダを選ぶと、その他は自動で作成されます。
 
@@ -24,7 +24,8 @@ Microsoft runtime/font、CrossOverを自動取得することはありません�
 
 ## 1. DMGからYMM4Mを入れる
 
-1. `YMM4M-1.0.7-arm64.dmg` のSHA-256をリリースのchecksumsと照合します。
+1. `YMM4M-1.0.8-arm64.dmg` のSHA-256をリリースのchecksumsと照合します。
+   - 音声ファイルを使う場合は、公式GStreamerランタイム（universal版、`/Library/Frameworks/GStreamer.framework`）が必要です。無い場合、YMM4は音声を取り込めず、書き出したMP4の音声は無音（-91 dB）になります。YMM4Mはこの状態を起動時に警告します。
 2. DMGを開き、`YMM4M.app` を `Applications` へドラッグします。
 3. **マウントしたDMGの中から直接起動しないでください**（translocationで設定保存先が変わります）。必ずコピー後のApplications側を開きます。
 4. 初回は右クリック（またはControl+クリック）→「開く」で起動します。

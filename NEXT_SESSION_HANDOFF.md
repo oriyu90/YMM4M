@@ -1,5 +1,9 @@
 # 次セッション完全引き継ぎ書
 
+## 0-P. v1.0.8 リリース済み（2026-12-05）
+
+`release/YMM4M-1.0.8-arm64.dmg`（873,064 B、SHA-256 `21049fca…5308`、ARM64、ad-hoc 署名・公証なし、bundle 1.0.8 / build 21）をローカルでビルド・検証済み（公開・push なし）。内容はホストの音声前提条件チェック（GStreamer 不在時に警告）1 点のみで、ランタイム・Wine パッチ・prefix・カタログ・fixture は無変更。検証表は [evidence/release-v1.0.8-2026-12-05.md](evidence/release-v1.0.8-2026-12-05.md)。既知の未解決事項（長文日本語の欠字、音声の GStreamer 前提、台詞入力後の Ctrl+S 無応答）はイメージ上と `STATUS.md` / `features.yaml` に開示済み。
+
 ## 0-O. 2026-12-05 原因境界の確定（欠字と音声）
 
 **この節を最初に読む。** 詳細と実測表は [evidence/w1-stop-conditions-2026-12-03.md](evidence/w1-stop-conditions-2026-12-03.md)。
