@@ -5,6 +5,8 @@
 - 同一音源の [WAV/MP3 比較](evidence/audio-gstreamer-ab-2026-12-06.md)で、標準構成のMP3は有音、WAVは無音。GStreamer を作業用ランタイムだけに追加した陽性対照では WAV が有音へ回復。ソースの日英警告を訂正済み（`2fc1688`）。既存DMGの変更・システム導入なし。
 - [混在字幕の白塗り試験](evidence/glyph-fill-command-ab-2026-12-06.md)で過去のWPF原因断定を撤回した（`877a3e3`）。次は実アプリの記録時と再生時のGID・字送りを比較し、公開APIの再現なしにパッチを採用しない。
 - [隔離GUIの保存 A/B](evidence/gui-dialogue-save-ab-2026-12-06.md)では入力なし・入力のみ（未追加）で Ctrl+S が開いた。追加後は未達。別の x86 Wine Mono 対照でも WoW64 例外が再現するが、これが GUI 保存失敗の必要十分な原因とは未確定。追加後の保存・再読込と GUI 合成有音は別々に判定する。
+- **WoW64 障害の根が Mono 非依存まで確定**: fault 時の実セグメントは CS=0x0107（32ビットモードのまま Wine の 64 ビット移行コードを実行）。`probe11`（RWX フレームを含む呼び出し鎖の遷移）で 5/5 再現、同一 stub の probe11b は 5/5 正常。mscorlib 先ロード・ウォームアップ・同時実行・MAP_JIT・既存 rewind 救済はすべて実測で棄却。最小再現は [gui-dialogue-save-ab](evidence/gui-dialogue-save-ab-2026-12-06.md) と `.agent-state/ym27-fix4/upstream-bug-58197-draft.md`（提出はユーザー承認制）。
+- **音声合成は 32 ビットブリッジ経由で不通**: AquesTalk エンジンは全て PE32、合成は x86 必須の `YukkuriMovieMaker.Win32Service.exe` 経由。▶（音声確認）を押すとブリッジが再起動し、毎回 Wine Mono 初期化中に crash して AquesTalk ロード 0（[実測](evidence/win32service-aquestalk-2026-12-06.md)）。`core.voice.aquestalk1` は fail。エディタ本体は x64 アプリホストなので保存・書き出しは影響を受けない。
 
 ## 0-P. v1.0.8 リリース済み（2026-12-05）
 

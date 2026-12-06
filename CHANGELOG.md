@@ -4,6 +4,9 @@
 
 - Clarify the bilingual missing-GStreamer notice: WAV may be silent in an export, while the tested MP3 produced audio without the framework.
 - Record isolated WAV recovery and refine the mixed-script subtitle failure to the white fill path, without attributing it to WPF or shipping a runtime patch.
+- Measure the GUI voice-synthesis boundary: AquesTalk engines ship as 32-bit PE DLLs and synthesis runs through the x86-required `YukkuriMovieMaker.Win32Service.exe`, which dies at Wine Mono x86 initialisation (`wow64cpu.dll+0x1139`) on every launch; the Character-settings voice-preview button relaunches the same service, which crashes again before any engine load. `core.voice.aquestalk1` is now `fail` with a measured causal chain.
+- Reproduce the WoW64 fault without Mono in a minimal native probe: a 32→64 transition whose call chain includes an RWX (JIT-style) frame corrupts the syscall transition (5/5 runs; an identical stub with a different binary layout passes 5/5). Measured the faulting CPU state (CS=0x0107 in 64-bit code) and Wine's rewind+retry limitation; refuted mscorlib preload order, warm-up calls, concurrent transitions, MAP_JIT, and the existing rescue path.
+- Retract the post-Add Ctrl+S attribution to the WoW64 crash: the editor main process is a native x64 apphost and the crashing `Win32Service.exe` is only a child; the save failure remains unisolated.
 
 ## 1.0.8 — 2026-12-05: silent-audio host notice, DirectWrite root-cause boundary
 
