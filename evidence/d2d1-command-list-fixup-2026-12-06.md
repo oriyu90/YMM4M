@@ -27,6 +27,16 @@ gid 0 = .notdef → 出力の テ/ト が白塗り box になる。輪郭（赤�
 
 両出力とも h264 1920×1080 300 frames + AAC、デコード検証通過。再生側の glyph run は 288/288 フレームで正しい GID を観測。
 
+## 回帰確認（同一 fixup で追加実施）
+
+| プロジェクト | 内容 | 結果 |
+|---|---|---|
+| `qa-j-5char.ymmp` | VoiceItem『日本語テス』（欠字が発生しない短い 2 run 構成） | **出力がリファレンスとバイト一致**（`79ca4f31…`）— defect が発火しない場合、fixup は出力を一切変えない |
+| `qa-bold.ymmp` | VoiceItem『日本語テストあいうえお』（qa-h-orig と同一台詞） | リファレンス（12-02、defect あり）と異なるが、**fixup 版 qa-h-orig-trace とバイト一致**（`0aaae189…`）— 同一台詞での修正描画が決定論的 |
+| `qa-image.ymmp` / `qa-shape.ymmp` | 手書き JSON の ImageItem / ShapeItem | プロジェクトロード時の多態デシリアライズ失敗（既知の別制約、d2d1 より前の段階） |
+
+`qa-bold-regression.mp4` と `qa-h-orig-trace.mp4` がバイト一致するのは、同一台詞・同一設定のエンコードが決定論的であることをも示す。
+
 ## 状態と残作業
 
 - 本パッチは **破棄可能コピーでの検証完了**。製品ランタイム（hash 検証あり）への統合は runtime 再ビルド・hash 更新・DMG 再作成が要るため未実施。
