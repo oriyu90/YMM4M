@@ -57,10 +57,10 @@ features:
     note: Plain text, image, YMM4 item, and effect copy/paste have not yet been tested on the current candidate. No clipboard compatibility is inferred from keyboard shortcut or text-input results.
   - id: core.voice.aquestalk1
     tier: A
-    status: unsupported
+    status: fail
     dependencies: [optional-plugin, wpf]
     tests: [VOICE001]
-    note: On 4.57.0.1 Standard (2026-12-05) the official AquesTalk1 engines ship in editor/Resources/AquesTalk (PE32 DLLs per voice) and load under this runtime's WoW64 — a 32-bit probe resolves AquesTalk_Synthe. Headless --encode never invokes synthesis (WINEDEBUG=+loaddll shows zero AquesTalk loads; VoiceItem.VoiceLength stays 00:00:00 and VoiceCache None), so voice items export silent; voice audio requires a GUI synthesis pass first. Vanilla YMM4 Lite does not include AquesTalk1; VoiceItem projects selecting the public AquesTalk1 voice there reach an AquesTalk1 modal whose WPF surface is black with no accessible child controls. The plug-in was not installed because its component and license scope are intentionally deferred to the release audit. See evidence/w1-stop-conditions-2026-12-03.md.
+    note: On 4.57.0.1 Standard the AquesTalk engines (AquesTalk.dll / AquesTalk2.dll / aq10, all PE32 i386) ship in editor/Resources/AquesTalk, and synthesis runs through the 32-bit x86-required YukkuriMovieMaker.Win32Service.exe (CLR flags 0x600000a; its metadata references AquesTalk/AquesTalk2/音声; see evidence/win32service-aquestalk-2026-12-06.md). In isolated GUI runs that bridge process dies at Wine Mono x86 init with wow64cpu.dll+0x1139 read 0x4ecd — the 32→64 ljmp enters Wine's 64-bit transition code still in 32-bit mode (CS=0x0107, measured; see evidence/gui-dialogue-save-ab-2026-12-06.md). GUI synthesis therefore cannot pass until that WoW64/Mono boundary is fixed or worked around; an end-to-end GUI synthesis pass has not been attempted. Headless --encode never invokes synthesis (zero AquesTalk loads; VoiceItem.VoiceLength stays 00:00:00), so voice items export silent. The editor main exe is a native x64 apphost and is unaffected. YMM4 binaries were only hash-checked and metadata-read, never decompiled or modified.
   - id: core.media.image
     tier: A
     status: partial
