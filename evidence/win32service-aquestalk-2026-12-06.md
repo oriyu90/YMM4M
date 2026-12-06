@@ -18,6 +18,16 @@
 
 隔離 GUI 試験で本ブリッジプロセス（32 ビット .NET → Wine Mono x86）は、起動時 / 追加時に `wow64cpu.dll+0x1139` / read `0x4ecd` で異常終了した（[WoW64 実測](gui-dialogue-save-ab-2026-12-06.md)）。原因境界は **32→64 ビット ljmp が 32 ビットモード（CS=0x0107）のまま Wine の 64 ビット移行コードを実行する** ことで、Wine Mono x86 の初期化でのみ成立する（自作ネイティブ x86 対照 9 種は全部成功、libmono をネイティブホストから直接ロードしても再現、winedbg では呼び出し元 `libmono-2.0-x86+0x2640d2` を確認）。
 
+## 合成トリガの実測（2026-12-06 続き）
+
+隔離 GUI（`gui-synthesis-round18.log`）で、Character settings ダイアログ（Voice = `AquesTalk1 / 女性1`）の音声確認ボタン（▶）を押した結果を観測した:
+
+1. ▶ クリック直後に **`YukkuriMovieMaker.Win32Service.exe` が新規起動**（`NtCreateUserProcess` pid 02b4/02b8、`handles 0x938/0x940`）。
+2. そのプロセス（thread 02b8）が Wine Mono 初期化中に `c0000005` → Mono の `Native Crash Reporting` → `raise (22)` で終了。
+3. `AquesTalk` のロードは 0 件（Mono 初期化が完了せずエンジンに届かない）。
+
+つまり **合成トリガが 32 ビットブリッジを都度起動し、都度この障害で落ちる** ことが GUI 上で因果ごと実測された。起動時の 2 crash に加えて、合成のたびに再現する。
+
 したがって **GUI 音声合成（AquesTalk）は、本 WoW64/Mono 障害が未修復の間は成立しない**。エディタ本体（x64）や headless `--encode` は影響を受けない（合成を呼ばないため出力は無音）。
 
 ## 判定
