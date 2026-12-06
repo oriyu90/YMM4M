@@ -85,3 +85,25 @@ reset32 cs=0107 rip=000000007bf11139 rsp=000000007a9939d8 rbp=000000000022f0c4
 - 確定: 故障点は wow64cpu の 32→64 移行コードを **32ビットモードで実行した** ときの誤デコード。Wine は rewind+retry で救済を試みるが成功しない。ネイティブ x86 コードからの同じ移行は大量に成功するため、**ljmp によるモード切替が条件付きで失敗する環境要因（Rosetta の変換挙動が最有力）が、Wine Mono の初期化中に成立している**。上流の即値化・GOT 系修正案はこの機構には効かない。
 - 未確定: モード切替が失敗する成立条件（Wine Mono 初期化のどの操作が境界か）、責任の Wine/Rosetta 分割、一般修正。relay 下では例外位置が移動（RVA `0x123d`）しており、成立条件はタイミング依存の可能性がある。
 - 本試験で GUI・YMM4 本体・製品ランタイム・DMG は変更していない。診断版は破棄可能コピーのみ。
+
+### Mono 非依存の最小再現（2026-12-06 続き）
+
+自作ネイティブ対照（`YMM4M-mac27-work/ym27-fix4/wow64-boundary/`）の追加計測:
+
+| 対照 | 結果 |
+|---|---|
+| mscorlib (2.4MB PE32) を先にロードしてから `mono_jit_init` | 5/5 で同一障害 → **ロード順序説は不成立** |
+| 同一プロセスで QPC 10 回を事前実行してから `mono_jit_init` | 5/5 で同一障害 → **ウォームアップ説は不成立** |
+| 4 スレッドが同時に遷移を連発（4 秒で約 745 万回の QPC） | exit 0 → **同時実行説は不成立** |
+| **RWX ページ上のコードがネイティブ関数を呼び、その中で syscall へ遷移**（probe11） | **5/5 で同一系統の障害**。例外は `syscall_32to64` 入口で、syscall 番号が格納される `rax` が `0xC704EC83` に化けて `info[0]=8`（実行 violation） |
+| 同じ stub を書いた後 `PAGE_EXECUTE_READ` へ切替えてから実行（probe11b） | 5/5 で正常。二段階（RWX 実行後 RX 切替）も両方正常 |
+
+つまり **Wine Mono を使わない 20 行規模のネイティブ x86 再現** が得られた。JIT バッファ（RWX）のフレームを呼び出し鎖に含む 32→64 遷移が壊れることがあり、Wine Mono の JIT は RWX のまま実行するためこの条件に該当する。probe11 と probe11b はバイト等価な stub を使いながら挙動が 5/5 対 5/5 で分かれた（バイナリ配置依存）。
+
+Wine 側救済の試作（いずれも破棄可能コピー、`rescue-fix-variant.py`）:
+
+- `BTCpuResetToConsistentState` が遷移コード内の fault で rewind すると、**32 ビット復帰先が fault 命令そのもの** になるため再 fault は構造的に避けられない（CPU ブロックの呼び出し元コンテキスト `saved32 eip=7bf4d360 esp=0022f0b8` を使っても、リプレイ開始が再び誤モードになる）。
+- 呼び出し元コンテキスト復元 + `NtFlushInstructionCache` + 対象ページの `PAGE_READWRITE`↔`PAGE_EXECUTE_READ` ダンス（権限ダンス）で **初回 fault を通過して 64 ビット実行が再開する** ことまでは確認したが、今度は 64 ビット CPU スタックが枯渇（`virtual_setup_exception stack overflow`）し、実用にはならなかった。
+- guest RWX ページへの `MAP_JIT` 付与（ntdll unix `virtual.c` 診断パッチ）は probe11 の障害を消さなかった。
+
+**結論**: 障害の再現条件は「RWX フレームを含む呼び出し鎖での 32→64 遷移」まで絞れたが、Wine/Rosetta 側の一般修正には至っていない。この最小再現は上流報告（WineHQ Bug 58197 等）の材料になる。YMM4 の音声合成（32 ビット Wine Mono ブリッジ）は引き続きこの障害の直接被害者である。
