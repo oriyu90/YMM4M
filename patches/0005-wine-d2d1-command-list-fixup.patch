@@ -1,0 +1,109 @@
+From: YMM4M project
+Subject: [PATCH 5/5] d2d1: fix in-data pointers after a command-list realloc
+
+The command list stores absolute pointers into its data buffer for the
+variable-length fields of draw_glyph_run (glyph arrays, run description
+strings) and for the fixed-size fields of draw_bitmap, draw_image and
+fill_opacity_mask.  d2d_array_reserve() may move that buffer, leaving the
+stored pointers dangling: on replay the second and later glyph runs read
+garbage glyph indices (observed as .notdef boxes in exports), and the other
+commands read stale rects.
+
+Walk the recorded commands whenever the buffer moves and shift every stored
+in-data pointer by the relocation delta.
+---
+ dlls/d2d1/command_list.c | (see diff)
+
+--- a/dlls/d2d1/command_list.c
++++ b/dlls/d2d1/command_list.c
+@@ -892,14 +892,90 @@
+         return NULL;
+     assert(iface->lpVtbl == (ID2D1CommandListVtbl *)&d2d_command_list_vtbl);
+     return CONTAINING_RECORD(iface, struct d2d_command_list, ID2D1CommandList_iface);
++}
++
++static void d2d_command_list_fixup_pointers(struct d2d_command_list *command_list,
++        BYTE *old_data, ptrdiff_t delta)
++{
++    BYTE *scan = command_list->data;
++    BYTE *end = scan + command_list->size;
++
++    while (scan < end)
++    {
++        struct d2d_command *c = (struct d2d_command *)scan;
++        if (c->size < sizeof(*c) || scan + c->size > end)
++            break;
++        switch (c->op)
++        {
++            case D2D_COMMAND_DRAW_GLYPH_RUN:
++            {
++                struct d2d_command_draw_glyph_run *g = (struct d2d_command_draw_glyph_run *)c;
++                DWRITE_GLYPH_RUN_DESCRIPTION *d = g->run_desc;
++
++                if (g->run.glyphIndices)
++                    g->run.glyphIndices = (UINT16 *)((BYTE *)g->run.glyphIndices + delta);
++                if (g->run.glyphAdvances)
++                    g->run.glyphAdvances = (FLOAT *)((BYTE *)g->run.glyphAdvances + delta);
++                if (g->run.glyphOffsets)
++                    g->run.glyphOffsets = (DWRITE_GLYPH_OFFSET *)((BYTE *)g->run.glyphOffsets + delta);
++                if (d)
++                {
++                    g->run_desc = d = (DWRITE_GLYPH_RUN_DESCRIPTION *)((BYTE *)d + delta);
++                    if (d->localeName)
++                        d->localeName = (WCHAR *)((BYTE *)d->localeName + delta);
++                    if (d->string)
++                        d->string = (WCHAR *)((BYTE *)d->string + delta);
++                    if (d->clusterMap)
++                        d->clusterMap = (UINT16 *)((BYTE *)d->clusterMap + delta);
++                }
++                break;
++            }
++            case D2D_COMMAND_DRAW_BITMAP:
++            {
++                struct d2d_command_draw_bitmap *b = (struct d2d_command_draw_bitmap *)c;
++                if (b->dst_rect) b->dst_rect = (D2D1_RECT_F *)((BYTE *)b->dst_rect + delta);
++                if (b->src_rect) b->src_rect = (D2D1_RECT_F *)((BYTE *)b->src_rect + delta);
++                if (b->perspective_transform)
++                    b->perspective_transform = (D2D1_MATRIX_4X4_F *)((BYTE *)b->perspective_transform + delta);
++                break;
++            }
++            case D2D_COMMAND_DRAW_IMAGE:
++            {
++                struct d2d_command_draw_image *i = (struct d2d_command_draw_image *)c;
++                if (i->target_offset) i->target_offset = (D2D1_POINT_2F *)((BYTE *)i->target_offset + delta);
++                if (i->image_rect) i->image_rect = (D2D1_RECT_F *)((BYTE *)i->image_rect + delta);
++                break;
++            }
++            case D2D_COMMAND_FILL_OPACITY_MASK:
++            {
++                struct d2d_command_fill_opacity_mask *o = (struct d2d_command_fill_opacity_mask *)c;
++                if (o->dst_rect) o->dst_rect = (D2D1_RECT_F *)((BYTE *)o->dst_rect + delta);
++                if (o->src_rect) o->src_rect = (D2D1_RECT_F *)((BYTE *)o->src_rect + delta);
++                break;
++            }
++            default:
++                break;
++        }
++        scan += c->size;
++    }
+ }
+ 
+ static void * d2d_command_list_require_space(struct d2d_command_list *command_list, size_t size)
+ {
+     struct d2d_command *command;
++
++    BYTE *old_data = command_list->data;
+ 
+     if (!d2d_array_reserve(&command_list->data, &command_list->capacity, command_list->size + size, 1))
+         return NULL;
++
++    if (old_data && old_data != command_list->data && command_list->size)
++    {
++        ptrdiff_t delta = (BYTE *)command_list->data - old_data;
++
++        TRACE("realloc %p -> %p, fixing up in-data pointers.\n", old_data, command_list->data);
++        d2d_command_list_fixup_pointers(command_list, old_data, delta);
++    }
+ 
+     command = (struct d2d_command *)((char *)command_list->data + command_list->size);
+     command->size = size;

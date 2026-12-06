@@ -55,6 +55,12 @@ features:
     dependencies: [wpf, clipboard]
     tests: [CLIP001]
     note: Plain text, image, YMM4 item, and effect copy/paste have not yet been tested on the current candidate. No clipboard compatibility is inferred from keyboard shortcut or text-input results.
+  - id: core.media.subtitle-glyphs
+    tier: A
+    status: partial
+    dependencies: [wpf, d2d1]
+    tests: [EDIT001]
+    note: Root cause of the missing-glyph boxes (テ/ト white fill, later kana) was isolated to Wine's d2d1 command list: in-data pointers (glyph arrays, run descriptions, bitmap/image rects) stored during recording dangle after d2d_array_reserve() moves the buffer, so the direct replay reads garbage glyph indices for the second and later runs (measured with a traced d2d1.dll; recorded GIDs were always correct). A command-list pointer fixup patch (patches/0005-wine-d2d1-command-list-fixup.patch) was validated in a disposable runtime copy — the mixed-script export then renders every glyph correctly (288/288 replayed runs with correct GIDs, output byte-identical with and without diagnostics). Product runtime integration, DMG rebuild, preview playback, and multi-item regression remain unverified. See evidence/d2d1-command-list-fixup-2026-12-06.md.
   - id: core.voice.aquestalk1
     tier: A
     status: fail
