@@ -1,7 +1,7 @@
 import Foundation
 
 public struct RuntimeSetupPaths: Sendable, Equatable {
-    public static let currentRuntimeProfile = "wine-11.0-dxmt-e55ad281-patchset5"
+    public static let currentRuntimeProfile = "wine-11.0-dxmt-e55ad281-patchset6"
     public static let currentPrefixSchema = 2
 
     public let runtimeRoot: URL
