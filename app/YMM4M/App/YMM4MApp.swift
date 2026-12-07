@@ -840,7 +840,8 @@ private struct ContentView: View {
                 if let hostNotice = HostCompatibility.untestedOSNotice() {
                     status += "\n" + hostNotice
                 }
-                if let audioNotice = HostCompatibility.silentAudioNotice() {
+                if let audioNotice = HostCompatibility.silentAudioNotice(
+                    bundledGStreamerAvailable: HostCompatibility.bundledGStreamerAvailable(runtimeRoot: effectiveRuntimeRootPath)) {
                     status += "\n" + audioNotice
                 }
             } catch {
@@ -893,7 +894,8 @@ private struct ContentView: View {
                     if projectURL != nil, let hostNotice = HostCompatibility.untestedOSNotice() {
                         status += "\n" + hostNotice
                     }
-                    if projectURL != nil, let audioNotice = HostCompatibility.silentAudioNotice() {
+                    if projectURL != nil, let audioNotice = HostCompatibility.silentAudioNotice(
+                        bundledGStreamerAvailable: HostCompatibility.bundledGStreamerAvailable(runtimeRoot: effectiveRuntimeRootPath)) {
                         status += "\n" + audioNotice
                     }
                 } else {
@@ -901,7 +903,8 @@ private struct ContentView: View {
                     if let hostNotice = HostCompatibility.untestedOSNotice() {
                         status += "\n" + hostNotice
                     }
-                    if let audioNotice = HostCompatibility.silentAudioNotice() {
+                    if let audioNotice = HostCompatibility.silentAudioNotice(
+                        bundledGStreamerAvailable: HostCompatibility.bundledGStreamerAvailable(runtimeRoot: effectiveRuntimeRootPath)) {
                         status += "\n" + audioNotice
                     }
                 }

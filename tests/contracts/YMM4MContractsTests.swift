@@ -1603,6 +1603,37 @@ func testSilentAudioNotice() throws {
                "notice must distinguish WAV risk from the observed MP3 result")
     try expect(HostCompatibility.gstreamerFrameworkPath == "/Library/Frameworks/GStreamer.framework",
                "GStreamer path moved away from the location winegstreamer links against")
+
+    // A runtime that bundles the GStreamer tree (patchset6+) suppresses the
+    // notice the same way the system framework does. The bundled detection is
+    // checked against a temp fixture so the test never depends on the host's
+    // real runtime layout.
+    try expect(HostCompatibility.bundledGStreamerAvailable(runtimeRoot: "") == false,
+               "empty runtime root reported bundled GStreamer")
+    let manager = FileManager.default
+    let bundledRoot = manager.temporaryDirectory
+        .appendingPathComponent("ymm4m-bundled-gst-test-\(UUID().uuidString)", isDirectory: true)
+    let bundledGstDir = bundledRoot
+        .appendingPathComponent("lib/wine/x86_64-unix/qa-gstreamer-libs", isDirectory: true)
+    defer { try? manager.removeItem(at: bundledRoot) }
+    try expect(HostCompatibility.bundledGStreamerAvailable(runtimeRoot: bundledRoot.path) == false,
+               "missing qa-gstreamer-libs directory reported bundled GStreamer")
+    try manager.createDirectory(at: bundledGstDir, withIntermediateDirectories: true)
+    try expect(HostCompatibility.bundledGStreamerAvailable(runtimeRoot: bundledRoot.path) == false,
+               "partial bundled GStreamer tree was accepted")
+    for name in HostCompatibility.bundledGStreamerRequiredLibraries {
+        try Data("stub".utf8).write(to: bundledGstDir.appendingPathComponent(name))
+    }
+    try expect(HostCompatibility.bundledGStreamerAvailable(runtimeRoot: bundledRoot.path),
+               "complete bundled GStreamer tree was not detected")
+    try expect(HostCompatibility.silentAudioNotice(
+        frameworkAvailable: false, bundledGStreamerAvailable: true, language: .japanese) == nil
+            && HostCompatibility.silentAudioNotice(
+        frameworkAvailable: false, bundledGStreamerAvailable: true, language: .english) == nil,
+        "bundled GStreamer did not suppress the silent-audio notice")
+    try expect(HostCompatibility.silentAudioNotice(
+        frameworkAvailable: false, bundledGStreamerAvailable: false, language: .japanese) != nil,
+        "bundled default argument changed the silent-audio notice behaviour")
 }
 
 // MARK: - v1.0.2: whitespace-free compile cache (setup hardening)

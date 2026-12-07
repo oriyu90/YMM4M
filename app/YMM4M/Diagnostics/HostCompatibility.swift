@@ -31,15 +31,56 @@ public enum HostCompatibility {
     /// backend (`winegstreamer`) links against.
     public static let gstreamerFrameworkPath = "/Library/Frameworks/GStreamer.framework"
 
+    /// Dylibs a YMM4M runtime must ship inside
+    /// `<runtimeRoot>/lib/wine/x86_64-unix/qa-gstreamer-libs/` for the bundled
+    /// GStreamer integration to count as present: the core libraries
+    /// `winegstreamer.so` links against, plus the WAV demuxer plugin whose
+    /// absence caused the silent-WAV export. Checking a fixed set keeps the
+    /// detection meaningful without scanning the whole directory.
+    public static let bundledGStreamerRequiredLibraries: [String] = [
+        "libgstreamer-1.0.0.dylib",
+        "libglib-2.0.0.dylib",
+        "libgobject-2.0.0.dylib",
+        "libgstbase-1.0.0.dylib",
+        "libgstaudio-1.0.0.dylib",
+        "libgstvideo-1.0.0.dylib",
+        "libgsttag-1.0.0.dylib",
+        "libintl.8.dylib",
+        "libgstwavparse.dylib",
+    ]
+
+    /// True when the YMM4M runtime at `runtimeRoot` bundles the GStreamer
+    /// libraries `winegstreamer` needs (runtime patchset6 and later). Returns
+    /// false for an empty or missing root, so the launch notice logic falls
+    /// back to the system-framework check.
+    public static func bundledGStreamerAvailable(runtimeRoot: String) -> Bool {
+        guard !runtimeRoot.isEmpty else { return false }
+        let dir = URL(fileURLWithPath: runtimeRoot, isDirectory: true)
+            .appendingPathComponent("lib/wine/x86_64-unix/qa-gstreamer-libs")
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else { return false }
+        return bundledGStreamerRequiredLibraries.allSatisfy {
+            FileManager.default.fileExists(atPath: dir.appendingPathComponent($0).path)
+        }
+    }
+
     /// Non-blocking notice for a known WAV import risk. The standard-path
     /// check does not establish decoder health or detect private runtimes.
     /// In the 4.57.0.1 Standard A/B, WAV was silent without GStreamer while
     /// the same source encoded as MP3 produced non-silent output.
+    ///
+    /// A runtime that bundles the GStreamer libraries (patchset6+) is a valid
+    /// substitute for the system framework, so `bundledGStreamerAvailable`
+    /// suppresses the notice the same way `frameworkAvailable` does. The
+    /// default arguments keep the previous behaviour: callers that pass
+    /// nothing get the system-path check only.
     public static func silentAudioNotice(
         frameworkAvailable: Bool = FileManager.default.fileExists(atPath: gstreamerFrameworkPath),
+        bundledGStreamerAvailable: Bool = false,
         language: CoreLanguage = .current
     ) -> String? {
-        guard !frameworkAvailable else { return nil }
+        guard !frameworkAvailable, !bundledGStreamerAvailable else { return nil }
         switch language {
         case .japanese:
             return "注意: 標準の場所（\(gstreamerFrameworkPath)）に GStreamer が見つかりません。WAV を使うと書き出しが無音になることがあります。短い書き出しで音声を確認してください。検証した MP3 はこの環境でも有音でした。"
