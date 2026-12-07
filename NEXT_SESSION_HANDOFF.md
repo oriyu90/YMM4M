@@ -1,5 +1,17 @@
 # 次セッション完全引き継ぎ書
 
+## 0-R. 製品ランタイム統合 patchset6 と GUI 読込ハング（2026-12-07）
+
+**この節が最新。** ユーザー指示（2026-12-07）により、欠字修正・WAV 対応の製品統合と GUI プレビュー検証を重量級（軽量構成・Worker 直接委任、PM `prod-int-pm`）で実施。上流報告（Bug 58197）は引き続き保留。
+
+- **製品ランタイム `wine-11.0-dxmt-e55ad281-patchset6` を構築・有効化**（`YMM4M-mac27-work/runtime-store/`、patchset5 は温存）。`d2d1.dll` は正本ツリー（pin `db11d0fe` + パッチ 0002–0005）から全 `dlls/d2d1/*.c` を再コンパイルして再リンク（SHA-256 `64efc5cc…`、旧 round21 dll との差は `-g` デバッグパス由来のみ）。GStreamer 1.28.2 は 25 dylib の依存閉包（8 プラグイン含む）を実ディレクトリ `lib/wine/x86_64-unix/qa-gstreamer-libs` に同梱、`winegstreamer.so` に `@loader_path/qa-gstreamer-libs` rpath + ad-hoc 再署名、コピー dylib の rpath は `@loader_path/` へ正規化（STORE/lib 影の回避）。`tools/run-ymm4.sh` は同ディレクトリ存在時に `GST_PLUGIN_SYSTEM_PATH_1_0` と `GST_REGISTRY_FORK=no` を付与。ビルド手順・ハッシュは [統合証跡](evidence/runtime-patchset6-integration-2026-12-07.md) と `YMM4M-mac27-work/ym27-fix4/patchset6-build/`。
+- **正本の更新**: `runtime.lock.json`（`commandListFixupPatch` と fixup 版 d2d1 ハッシュを追加・旧 candidate ハッシュ温存）、`compatibility/ymm4-releases.json`（`runtimeProfile` 5箇所 → patchset6）、`RosettaWineBackend.swift` の `verifiedRuntimeVariants` に第3 variant を追加（第2 variant の d2d1 のみ差し替え。winemacLoadableHash 不変）。validator 3種・unit 36・契約テスト・fixture 8/8（compute 100/100、専用 fixtures-prefix）すべて合格。
+- **headless 検証（すべて patchset6）**: qa-h-orig 出力は round21 fixup とバイト一致 `0aaae189…`（フレーム vision 確認で全字形正確・box 無し）、qa-j-5char は参照とバイト一致 `79ca4f31…`、WAV は −17.8/−14.5 dB（出力 `99b48b6c…` も A/B 参照とバイト一致）、MP3 は −17.8/−14.7 dB で非退行（`34c2c430…` 参照一致）。ログと出力は `YMM4M-mac27-work/ym27-fix4/patchset6-verify/`。
+- **silentAudioNotice をバンドル検出対応に更新**: `HostCompatibility.bundledGStreamerAvailable(runtimeRoot:)`（必須 9 dylib の実在確認）を追加し、`YMM4MApp` の 3 呼び出し元が effective runtime root を渡す。既定引数で旧挙動不変、契約テストに temp fixture ケース追加。実測: 本ホストは framework 無し・patchset6 は bundled true → 通知なし。詳細は [通知証跡](evidence/silent-audio-notice-2026-12-07.md)。
+- **新規欠陥を実測: GUI の File > Open project が必ずハング**。`Loading project file` モーダルが 200 秒以上閉じず、メイン窓 enabled=0 のまま（空プロジェクト・VoiceItem 付きの両方、破棄可能コピー 3 回 + patchset6 4 回）。読込中のプロセス spawn なし・wine 側活動ほぼゼロ・異常終了バックアップは 0 item の `Untitled`。同ログの Mono クラッシュバナーは起動時 Win32Service クラッシュ（別事象）と相関済み。headless `--encode` は同一ファイルで正常 → GUI 読込経路固有。根因未特定（[証跡](evidence/gui-project-open-hang-2026-12-07.md)）。**GUI プレビューでの字幕描画確認はこのハング解消が前提**。Open ダイアログ自動化は確立済み（`ym27-fix4/round28-preview.sh`。File メニュー click → popup は macOS 側 cliclick → `gui-input openfile`。display スリープ中は cliclick が届かないため `caffeinate -u` + 黒判定が必要）。
+- コミット: `1600010`（patchset6 統合）、`923c13f`（通知検出）。features.yaml に `core.project.gui-open: fail` を新設、`core.media.subtitle-glyphs` / `core.media.audio` の note 更新（status は partial 維持）。
+- 次の一手: (1) ハングの根因調査（ハング状態への winedbg attach・DXMT trace・最小 WPF reproducer）、(2) DMG 戦略判断（現行 1.0.8 維持か development DMG 再作成か・ユーザー判断）、(3) GUI 複数アイテム回帰はハング解消後。
+
 ## 0-Q. v1.0.8 以降の再検証（2026-12-06）
 
 - 同一音源の [WAV/MP3 比較](evidence/audio-gstreamer-ab-2026-12-06.md)で、標準構成のMP3は有音、WAVは無音。GStreamer を作業用ランタイムだけに追加した陽性対照では WAV が有音へ回復。ソースの日英警告を訂正済み（`2fc1688`）。既存DMGの変更・システム導入なし。
