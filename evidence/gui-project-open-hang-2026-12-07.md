@@ -6,7 +6,7 @@
 
 File > Open project でプロジェクトを指定して開くと、`title=[Loading project file]` モーダル（owner=メイン窓）が表示されたまま **200 秒以上閉じず、メイン窓は `enabled=0` のまま戻らない**。モーダル下のメイン窓はタイトル `Untitled`・タイムライン空・Item pane「No item is selected!」のまま変化しない（全画面実写 `shots/ym28-r28-empty-loaded-hang-full.png`、`shots/ym28-r28-qaorig-hang3-hang-full.png`）。
 
-## 実測（7 回の読込試行、すべて同一現象）
+## 実測（8 回の読込試行、すべて同一現象）
 
 | ランタイム | プロジェクト | 結果 |
 |---|---|---|
@@ -28,10 +28,24 @@ File > Open project でプロジェクトを指定して開くと、`title=[Load
 ## 影響
 
 - プレビュー領域での字幕字形確認（本ラウンドの AC3）は読込完了が前提のため取得不能。エクスポート経路の字形描画は [patchset6 統合証跡](runtime-patchset6-integration-2026-12-07.md) で検証済み。
-- 根本原因（どの呼び出しが待っているか）は未特定。次の調査手段候補: ハング状態への winedbg attach によるスレッドバックトレース、DXMT/Metal trace、読込経路の最小 WPF reproducer。
+- 根本原因の切り分けは 2026-12-07 夜の追補で完了（下節）。
+
+## 根因切り分け（2026-12-07 追補・Phase H）
+
+**判定: YMM4・WPF の managed レベル挙動 — File > Open 読込の継続が UI 側へスケジュールされない。Wine 側の観測可能な欠陥は全レイヤーで否定され、修正は不要・不使用**（0005 級の upstream 可能修正候補なし。再現 8/8）。
+
+根拠（5 レイヤーの実測）:
+
+1. **ハング状態の全スレッドスタック**: lldb は Rosetta プロセスへの attach で 2 回失敗（`hang-lldb-1.log`: `attach failed: lost connection`、2 回目は bt 不完）したため、代替の macOS `sample`（mach 側全 24 スレッド・X86-64 translated）＋ `winedbg attach → bt all`（Windows 側全 21 スレッド、builtin PE dll と coreclr.dll のエクスポート表で関数名解決）で取得。**UI スレッド**（tid 0x24/0x2c）は `win32u!NtUserGetMessage+0x14` のモーダルポンプで正常待ち（WM_ENTERIDLE ループ継続・probe 応答あり）。**ローダー系 .NET TP Worker**（0x16c/0x160/0x17c）は `kernelbase!WaitForMultipleObjectsEx+0x11c`（coreclr TP dispatch フレーム群の上）＝ワークアイテム実行後の TP park 待ちに駐車。プロジェクトを読み切った 0x17c はイベント生成＋ThreadIsIoPending 照会の後に沈黙。
+2. **+file,+sync**（44.6 MB trace）: プロジェクトは同期 ReadFile 4KB ループで **EOF まで完全読了** → 以後 200s+、ファイル/パイプ/ソケット I/O・新規 dll ロード・CPU 作業ゼロ。`returning` 行が無い＝ファストパスの即 return であり、wine 11.0 ソース照合で lost wakeup 説は棄却。
+3. **+message**: Dispatcher 起床の Post が一度も無い（WM_NULL 240 回は runner の gui-state ポーリングと断定）→ **UI 更新用の managed 継続が Dispatcher に投入されていない**。
+4. **+server**（先行起動済み wineserver の問題を、prefix の APFS clone 複製 `isolation-srv` で新規 wineserver を起動して解決・155 MB trace）: load 相は `queue_apc` 0 件・`new_thread` 0 件・欠落した起床/未応答要求 0 件。
+5. **idle 対照ラン**（プロジェクト未開・同チャネル）: Timer 160µs スピン・TP park/wake・IOCP ポーリングの churn がハング時と同一 → churn は正常動作。ハング固有の差分は「読込継続を実行するスレッドが存在しない」ことのみ。**`C:\temp\qa-h-orig.ymmp` でも同一ハング** → M: マッピング/非 ASCII パス起因も排除。
+
+次の一手: managed 内部（どの Task/待ちが継続を妨げるか）の特定には dotnet SDK + SOS（本ホスト未導入）か、YMM4 4.55.1.1 との挙動比較。YMM4 側 managed 実装は非公開のため逆コンパイルは行わない。H3 最小 WPF reproducer は未実施（SDK 導入が前提の任意項目）。
 
 ## 再現手順（自動化済み）
 
 `YMM4M-mac27-work/ym27-fix4/round28-preview.sh <M:上の.ymmp> <shotbase> <plog> <wlog>`（env で timeout/LOADWAIT/WINEDEBUG 調整可）。Open ダイアログ自動化: メイン窓 `click 17 9`（File メニュー）→ popup は別トップレベル窓のため macOS 側 `cliclick c:150,270`（Open project 行）→ `gui-input <pid> '' openfile 'M:\…'`。**注意**: display スリープ中は cliclick が届かない（`caffeinate -u` + 全画面 capture の黒判定で対策済み。wine SendInput はスリープ中も届く）。
 
-生ログ: `YMM4M-mac27-work/ym27-fix4/isolation/gui-preview-round28-*.log` と `*-wine.log`、`gui-preview-round28-wine-debug.log`。
+生ログ: `YMM4M-mac27-work/ym27-fix4/isolation/gui-preview-round28-*.log` と `*-wine.log`、`gui-preview-round28-wine-debug.log`、追補分 `isolation/gui-hang{5b,6,7c,8}*`。スタック解析 `ym27-fix4/hang-sample-1.txt`・`hang-winedbg-1.log`、probe 拡張 `ym27-fix4/round28-hang-probe.sh`（IDLE/OPENFILE/BASE 対応、原 round28-preview.sh は未変更）。
