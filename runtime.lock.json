@@ -18,6 +18,7 @@
     "patch": "patches/0002-wine-d2d1-yymm4-compat.patch",
     "dwritePatch": "patches/0003-wine-dwrite-locale-fallback.patch",
     "macdrvPatch": "patches/0004-wine-macdrv-metal-view-bridge.patch",
+    "commandListFixupPatch": "patches/0005-wine-d2d1-command-list-fixup.patch",
     "candidateWineLauncherSha256": "bad3b6126b6612680e26302c0e0b7e56d6c7036eac9bf6313878bdd9039b003f",
     "candidateDwriteSha256": "83411068ee8b7e3c009a4fd54900a2f1d696e525fee622a2105c5ea6d52e665c",
     "candidateWinemacUnixSha256": "d9ba183974c0ff023baa0fb02838e1943a2728e87491cc5b58961f9477e1a57f",
@@ -41,6 +42,8 @@
     "candidateWinemetalWindowsSha256": "6e44b61fc81f1938cdcab4918dbf0ef7feb376eb228a3699226e948a664707a3",
     "candidateWinemetalUnixSha256": "62777419bdbec505e72d257279976e8bcd71bbf8a895239d729dcec9d56a3ebc",
     "candidateD2d1Sha256": "bfd7d57f6cb286639adaa575ace42cc3a9e75574d2f93398d159cd356218e77d",
+    "candidateD2d1CommandListFixupSha256": "64efc5cc6166955caf590848abffd43c3025edee356609da6802227d0739e6e3",
+    "d2d1RebuildNote": "patchset6 recompiles every dlls/d2d1/*.c from the pinned tree with the 0005 command-list fixup applied and relinks; the pre-fixup candidate hash above is retained for the variant-1 runtime",
     "d3d12Profile": "disabled"
   },
   "arm64": { "enabled": false, "wineCommit": null, "fexCommit": null }

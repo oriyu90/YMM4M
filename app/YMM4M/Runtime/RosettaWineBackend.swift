@@ -169,7 +169,10 @@ public actor RosettaWineBackend: RuntimeBackend {
     // Homebrew's MinGW compiler is not ABI-output-stable across major releases.
     // Retain the previously audited build and the independently reproduced GCC
     // 16.2 build as explicit whole-file variants; do not accept arbitrary local
-    // manifests or partial hash matches.
+    // manifests or partial hash matches. The third variant is the patchset6
+    // rebuild of d2d1.dll from the same pinned tree with the command-list
+    // pointer fixup (0005) applied, recompiled with the same GCC 16.2; every
+    // other file matches the second variant byte for byte.
     private nonisolated static let verifiedRuntimeVariants: [VerifiedRuntimeVariant] = [
         VerifiedRuntimeVariant(
             hashes: [
@@ -193,6 +196,19 @@ public actor RosettaWineBackend: RuntimeBackend {
                 "lib/wine/x86_64-windows/dxgi.dll": "8a84c2d668e9348c7fd1da08d3f41e415532e5b9b64268a24de238cdc029b00a",
                 "lib/wine/x86_64-windows/winemetal.dll": "78eace9661e6f3aa9f8d3564d502fcddaa29b8e5463fe2615d7e7ccf439b38dc",
                 "lib/wine/x86_64-windows/d2d1.dll": "bd413f453831ac391279a98e0dea24ddeed68c2f599341ce24081981faa51876",
+                "lib/wine/x86_64-windows/dwrite.dll": "c7a492303b042799c70ebed354a03de074cead2af3dbfb6360d6e93dea30f959",
+            ],
+            winemacLoadableHash: "265c7ec2b4979f62a4afc0780ac66401174ddc6a1ce2baa7a72854beb649e6f6"
+        ),
+        VerifiedRuntimeVariant(
+            hashes: [
+                "bin/wine": "bad3b6126b6612680e26302c0e0b7e56d6c7036eac9bf6313878bdd9039b003f",
+                "lib/wine/x86_64-unix/winemetal.so": "08fd89bacb2951645399b650e6b53898118380a990e3327d8fda2d0d514cd984",
+                "lib/wine/x86_64-windows/d3d10core.dll": "edb0e8e6bff32ac4d524e351109d04dd5734f4e421bd5799cade2cd8eb89aaa1",
+                "lib/wine/x86_64-windows/d3d11.dll": "8a385478e6b8411b9e2757ab434aa65cfe990572629fa06a2d17382842f707f2",
+                "lib/wine/x86_64-windows/dxgi.dll": "8a84c2d668e9348c7fd1da08d3f41e415532e5b9b64268a24de238cdc029b00a",
+                "lib/wine/x86_64-windows/winemetal.dll": "78eace9661e6f3aa9f8d3564d502fcddaa29b8e5463fe2615d7e7ccf439b38dc",
+                "lib/wine/x86_64-windows/d2d1.dll": "64efc5cc6166955caf590848abffd43c3025edee356609da6802227d0739e6e3",
                 "lib/wine/x86_64-windows/dwrite.dll": "c7a492303b042799c70ebed354a03de074cead2af3dbfb6360d6e93dea30f959",
             ],
             winemacLoadableHash: "265c7ec2b4979f62a4afc0780ac66401174ddc6a1ce2baa7a72854beb649e6f6"

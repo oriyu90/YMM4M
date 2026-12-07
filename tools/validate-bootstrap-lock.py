@@ -68,6 +68,7 @@ def main() -> int:
         "patch": "patches/0002-wine-d2d1-yymm4-compat.patch",
         "dwritePatch": "patches/0003-wine-dwrite-locale-fallback.patch",
         "macdrvPatch": "patches/0004-wine-macdrv-metal-view-bridge.patch",
+        "commandListFixupPatch": "patches/0005-wine-d2d1-command-list-fixup.patch",
     }
     for key, rel in patch_digest_keys.items():
         if key in wine and not (REPO / rel).is_file():
