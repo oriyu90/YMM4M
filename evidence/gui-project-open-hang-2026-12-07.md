@@ -32,7 +32,7 @@ File > Open project でプロジェクトを指定して開くと、`title=[Load
 
 ## 根因切り分け（2026-12-07 追補・Phase H）
 
-**判定: YMM4・WPF の managed レベル挙動 — 読込継続の UI 側到達が異常に遅延する。Wine 側の観測可能な欠陥は全レイヤーで否定され、修正は不要・不使用**（0005 級の upstream 可能修正候補なし。再現 8/8）。**重要な反転（同夜の長時間観測）: 800 秒の観測ランでモーダルが `LOAD COMPLETED @697s` で完了** — 恒久デッドロックではなく**約 700 秒の極端な遅延**。下記の無活動分析は遅延窗口内の観測として有効で、問いは「managed 側が何を・何秒待っているか」に更新される（特定には dotnet SOS か 4.55.1.1 比較が必要）。
+**この時点での判定**: 200秒級の滞留を8/8で観測し、ファイル I/O や Wine サーバーの単純な応答欠落はトレースで確認されなかった。長時間観測では1回完了したため、永久停止とは断定できない。`LOAD COMPLETED @697s` は試験開始基準で、ファイル選択送信 `@66s` からは約631秒（Phase G §3）。待ち先は後続のメモリ解析で同定されたが、完了のきっかけや Wine の関与の有無は別問題。
 
 根拠（5 レイヤーの実測）:
 
@@ -60,10 +60,10 @@ Phase G（hang-sos Worker）により判定がさらに精緻化された:
 
 1. **ESC は適用を即時解放する**: Loading モーダル出現 +60s で ESC を 1 回送ると **10 秒以内にモーダルが消えてメイン窓が復帰し、ESC+~16s に CPU バースト（135%）→ プロジェクトが完全適用**。ESC ~40s 後の snapshot（`shots/ymg1esc.png`）は自然完了ランの snapshot（`shots/ymg1long.png`）と **SHA-256 一致** — ESC は読込をキャンセルせず、**モーダルが閉じられると適用継続が数秒以内に実行される**。前節 3 の回避策と同じ機構の制御実験。
 2. **版比較（4.55.1.1-Lite、同一 patchset6 ランタイム・同一手順）**: 4.55.1.1-Lite（`~/Library/Application Support/YMM4M/YMM4/lite-current/`、exe と boundary requiredFiles 8種の SHA-256 がカタログ一致を確認）では openfile 後 **800 秒で完走せず**、4.57 に無い `Checking resources` フェーズで滞留（CPU バースト無し）。→ **この遅延/滞留は 4.57 固有の regression ではない**（caveat: edition 差・800s 打ち切り。1200s 再実行が次の一手）。4.55.1.1-Standard と 4.56.1.0 は実体が無く比較不可。ワークスペースの `YukkuriMovieMaker_v4.zip` と `YukkuriMovieMaker_v4.57.0.1.zip` は SHA-256 完全一致（`4e609af0…`）の同一資産複製。
-3. **長時間観測の確定値**: 4.57 の File>Open は `LOAD COMPLETED @697s`（`isolation/gui-g1long-p.log`、`shots/ymg1long.png` — ステータスバー `qa-h-orig`・0/300・プレビューに字幕描画）。PROCS CPU time が ~697s まで 5-7% アイドル → 697s に 160% バースト = 遅延していた managed 継続がその瞬間に初めて実行された形跡。
+3. **長時間観測の確定値**: 4.57 の File > Open は `OPENFILE-SENT @66s`、`LOAD COMPLETED @697s`（いずれも試験開始基準）なので、送信から完了検出までは約 **631 秒**。同じ完了行の `openfile sent ~800s ago` は観測上限を出力した誤表示。ログの @688s では初代 Loading ウィンドウ、@692s では同じ題名の別 HWND と CPU 160.5%、@697s ではメイン窓のみを記録。`shots/ymg1long.png` のファイル名表示・タイムライン・字幕で読込完了を確認した。この観測は人の入力や ESC なしだが、観測プログラムはウィンドウに WM_NULL を定期送信していた。
 4. G2: dotnet SDK は本ホストに不在（再確認済み）。導入承認があれば SOS で managed 待ちの特定が可能。
 
-**Phase G 確定判定**: 4.57 の GUI 読込（File>Open/argv 両経路）は「モーダルが開いている間は適用継続が実行されず、閉じられる（ESC または ~697s の自然完了）と数秒以内に実行される」挙動。4.55.1.1-Lite も同手順で完走しないため版固有の回帰ではなく、Wine 側は 5 レイヤーで否定済み — **YMM4/WPF managed レベルの挙動であり、修正は Wine 側にない**。
+**Phase G の観測範囲**: 4.57 の GUI 読込では ESC 後、または上記の長時間観測の終了時に適用が進んだ。4.55.1.1 Lite でも別の読込画面で滞留したが、版とエディションが異なるので同じ故障箇所かは未確定。起動時の読込は後続調査で待ち画面なしに完了した例もある。Wine の変更はこの段階では採用していない。
 
 ## SOS 解析と reproducer 判定（2026-12-09 追補・Phase X）
 
@@ -71,7 +71,14 @@ Phase G（hang-sos Worker）により判定がさらに精緻化された:
 2. **SOS/DAC 解析は本構成で構造的不成立**（3 ツール × 2 host）: `dotnet-dump analyze` は macOS/Linux host が Windows dump 解析を機能レベルで拒否（`Analyzing Windows or MacOS dumps not supported…`）、**ClrMD 4.2 は dump パース成功（CLR 10.0.1426.52326 検出）後に "Debugging a 'WINDOWS' crash is not supported on 'LINUX'"** — ClrMD の DAC 列挙は hostOS==LINUX のみ・Windows-target DAC は Windows PE のみ配布。手読み（自作 C# パーサ・OpenClaw 108 上）で **23 スレッド全員の .NET スレッド名 + native 待ち関数を機械解決**（Wine PE export table を TimeDateStamp 5/5 一致で照合）: UI 0x2c=NtUserGetMessage ポンプ生存・**最有力滞留箇所 = .NET TP Worker 0x22c が WindowsBase（Packaging/Dispatcher 系）フレームを伴う managed WaitHandle 系待ちの内部で阻塞**・.NET Timer/wine TP worker は idle。待ち対象の確定は DAC 必須 = Windows host または Wine 内 Windows dotnet-dump。
 3. **経路分岐の実測**: argv ロード（ホストアプリと同一経路）は **3 ラン連続で Loading モーダル無しに完了（@68-83s）**・File>Open は **12 回連続で滞留** → 滞留は Wine 共通の primitive 欠陥ではなく **YMM4 の File>Open/モーダル経路に固有の managed 状態依存**（Phase H「モーダル=ゲート」モデルと整合）。
 4. **最小 WPF reproducer による反証（Phase X2）**: モーダル Owned ShowDialog + ThreadPool 読込 + Dispatcher 継続の 3 variant（BeginInvoke 既定 / 5 優先度個別 post / 同期 Invoke 往復）を同 Wine + 同梱 WindowsDesktop 10.0.14 ランタイム上で実行 → **3/3 でモーダル open 中に継続完了**（Apply @~10s・DispatcherTimer も pump 中に発火・TP post も排水・同期往復 13ms）。**「モーダル中は継続が止まる」は Wine 一般挙動として再現せず = YMM4 の File>Open 読込実装に固有**。絞り込み候補: STA COM/ローダーロック系 native 初期化、SynchronizationContext/lock 保持の待ち合わせ、IFileDialog からの読込開始経路、重い native 呼び出し混在。証拠: `h3-repro/src/Program.cs`・app ログ `h3repro/v{1,2,3}.log`・`shots/ym-h3-v{1,2,3}-*.png`（12 枚）。
-5. 残り路: Studio の既存 Wine 上で Windows x64 dotnet-dump.exe + 同梱 DAC による解析（別途試行）。
+5. **Windows 版解析に成功（Phase X3）**: 同じ Mac の Wine 上で Windows x64 `dotnet-dump` と同梱 DAC を実行。`OpenProject` は `Window.ShowDialog` から戻っておらず、閉鎖を依頼する別スレッドは `TryClose` → `Requested` → `Dispatcher.Invoke` → `DispatcherOperationEvent.WaitOne` で待っていた。これがダンプ採取時に確認できる待ちの構造。依頼がその状態で処理されない理由と、自然完了を起こしたイベントの種類はダンプだけでは分からない。一次ログ: `YMM4M-mac27-work/ym27-fix4/dump-win2/logs/analyze1.log`（UI は L240 前後、閉鎖依頼は L345–352）。
+
+## 無入力対照（2026-12-09、patchset6）
+
+同じ公式 4.57.0.1 Standard exe とテスト用 `qa-h-orig.ymmp` を使用。専用 prefix のコピーに対し `observe-open-passive.sh passive-open-2` を GUI ロック下で実行。ファイル選択後は別プロセスから窓を列挙するだけで、以前の観測にあった応答確認用 WM_NULL や ESC は送らない。ログの `ping=-1` は未送信。画面をスリープさせないための電源アサーションは使用し、OS 由来のイベントは除外していない。
+
+- `OPENFILE-SENT @82s`、初回送信成功。最後の窓列挙でも送信から **801秒** 経過して同じ Loading 窓 (`0xC00CC`)、メイン窓は無効のまま。追加確認でも復帰せず、`loaded=no`。画面実写でも `Untitled` と空のタイムライン。ログ: `YMM4M-mac27-work/ym27-fix4/isolation/passive-open-2-p.log` L44–54、L1077–1097。画像: `shots/passive-open-2-hang.png`。
+- **約631秒の自然完了は再現しなかった。** 決まった時間で開くことは期待できない。以前の試験で何が進行させたかは未確定で、WM_NULL の有無が原因とも、この1回の対照だけでは言えない。次は停滞中に既知の単一メッセージだけ加える介入と無入力を比較し、窓 ID の変化と読込完了を別々に追う。
 
 ## 再現手順（自動化済み）
 
