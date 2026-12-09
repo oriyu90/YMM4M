@@ -65,6 +65,14 @@ Phase G（hang-sos Worker）により判定がさらに精緻化された:
 
 **Phase G 確定判定**: 4.57 の GUI 読込（File>Open/argv 両経路）は「モーダルが開いている間は適用継続が実行されず、閉じられる（ESC または ~697s の自然完了）と数秒以内に実行される」挙動。4.55.1.1-Lite も同手順で完走しないため版固有の回帰ではなく、Wine 側は 5 レイヤーで否定済み — **YMM4/WPF managed レベルの挙動であり、修正は Wine 側にない**。
 
+## SOS 解析と reproducer 判定（2026-12-09 追補・Phase X）
+
+1. **ダンプ取得の確定**: createdump.exe は .NET 10 で pid 引数廃止、`DOTNET_DbgEnableMiniDump` は Windows/wine 経路で無効（ダンプ内 env block で変数到達を実証）→ 自作 `e1-mini.exe`（MiniDumpWriteDump + 全スレッド suspend）で **File>Open 滞留中の full dump `e1-sb7.dmp` 531,105,568 B（23 スレッド suspend・滞留 45s 安定後）を取得**。
+2. **SOS/DAC 解析は本構成で構造的不成立**（3 ツール × 2 host）: `dotnet-dump analyze` は macOS/Linux host が Windows dump 解析を機能レベルで拒否（`Analyzing Windows or MacOS dumps not supported…`）、**ClrMD 4.2 は dump パース成功（CLR 10.0.1426.52326 検出）後に "Debugging a 'WINDOWS' crash is not supported on 'LINUX'"** — ClrMD の DAC 列挙は hostOS==LINUX のみ・Windows-target DAC は Windows PE のみ配布。手読み（自作 C# パーサ・OpenClaw 108 上）で **23 スレッド全員の .NET スレッド名 + native 待ち関数を機械解決**（Wine PE export table を TimeDateStamp 5/5 一致で照合）: UI 0x2c=NtUserGetMessage ポンプ生存・**最有力滞留箇所 = .NET TP Worker 0x22c が WindowsBase（Packaging/Dispatcher 系）フレームを伴う managed WaitHandle 系待ちの内部で阻塞**・.NET Timer/wine TP worker は idle。待ち対象の確定は DAC 必須 = Windows host または Wine 内 Windows dotnet-dump。
+3. **経路分岐の実測**: argv ロード（ホストアプリと同一経路）は **3 ラン連続で Loading モーダル無しに完了（@68-83s）**・File>Open は **12 回連続で滞留** → 滞留は Wine 共通の primitive 欠陥ではなく **YMM4 の File>Open/モーダル経路に固有の managed 状態依存**（Phase H「モーダル=ゲート」モデルと整合）。
+4. **最小 WPF reproducer による反証（Phase X2）**: モーダル Owned ShowDialog + ThreadPool 読込 + Dispatcher 継続の 3 variant（BeginInvoke 既定 / 5 優先度個別 post / 同期 Invoke 往復）を同 Wine + 同梱 WindowsDesktop 10.0.14 ランタイム上で実行 → **3/3 でモーダル open 中に継続完了**（Apply @~10s・DispatcherTimer も pump 中に発火・TP post も排水・同期往復 13ms）。**「モーダル中は継続が止まる」は Wine 一般挙動として再現せず = YMM4 の File>Open 読込実装に固有**。絞り込み候補: STA COM/ローダーロック系 native 初期化、SynchronizationContext/lock 保持の待ち合わせ、IFileDialog からの読込開始経路、重い native 呼び出し混在。証拠: `h3-repro/src/Program.cs`・app ログ `h3repro/v{1,2,3}.log`・`shots/ym-h3-v{1,2,3}-*.png`（12 枚）。
+5. 残り路: Studio の既存 Wine 上で Windows x64 dotnet-dump.exe + 同梱 DAC による解析（別途試行）。
+
 ## 再現手順（自動化済み）
 
 `YMM4M-mac27-work/ym27-fix4/round28-preview.sh <M:上の.ymmp> <shotbase> <plog> <wlog>`（env で timeout/LOADWAIT/WINEDEBUG 調整可）。Open ダイアログ自動化: メイン窓 `click 17 9`（File メニュー）→ popup は別トップレベル窓のため macOS 側 `cliclick c:150,270`（Open project 行）→ `gui-input <pid> '' openfile 'M:\…'`。**注意**: display スリープ中は cliclick が届かない（`caffeinate -u` + 全画面 capture の黒判定で対策済み。wine SendInput はスリープ中も届く）。
