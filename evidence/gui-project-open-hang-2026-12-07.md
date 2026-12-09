@@ -80,6 +80,18 @@ Phase G（hang-sos Worker）により判定がさらに精緻化された:
 - `OPENFILE-SENT @82s`、初回送信成功。最後の窓列挙でも送信から **801秒** 経過して同じ Loading 窓 (`0xC00CC`)、メイン窓は無効のまま。追加確認でも復帰せず、`loaded=no`。画面実写でも `Untitled` と空のタイムライン。ログ: `YMM4M-mac27-work/ym27-fix4/isolation/passive-open-2-p.log` L44–54、L1077–1097。画像: `shots/passive-open-2-hang.png`。
 - **約631秒の自然完了は再現しなかった。** 決まった時間で開くことは期待できない。以前の試験で何が進行させたかは未確定で、WM_NULL の有無が原因とも、この1回の対照だけでは言えない。次は停滞中に既知の単一メッセージだけ加える介入と無入力を比較し、窓 ID の変化と読込完了を別々に追う。
 
+## 単発の応答確認と Esc の比較（2026-12-09）
+
+同じ試験用ファイルと patchset6 を新しい隔離コピーで起動。`observe-open-passive.sh single-null-open-1` は前節と同じ窓列挙を行い、初代の Loading 窓が前面にありメイン窓が無効であることを確認したときだけ介入する。
+
+| ファイル選択から | 操作と結果 |
+|---|---|
+| +90秒 | 初代 Loading 窓に応答確認（WM_NULL）を1回だけ送信。+91秒に正常応答を記録 |
+| +142秒 | 約52秒観測しても同じ Loading 窓、メイン窓は無効。ここで Esc を1回送信 |
+| +147〜148秒 | Loading 窓が消え、メイン窓が再有効化。対象画像で `qa-h-orig`、タイムライン `0 / 300` と混在字幕を確認 |
+
+一次ログは `YMM4M-mac27-work/ym27-fix4/isolation/single-null-open-1-p.log` L165–167、L228–248。画像は `shots/single-null-open-1.png`。**この時点・この宛先への単発の応答確認は復帰に十分でなかった。** 定期送信や別の窓が関わる可能性までは否定しない。Esc は File > Open 経路で別の隔離試験でも回避策として確認できたが、全プロジェクトでの動作や長時間安定性は保証しない。
+
 ## 再現手順（自動化済み）
 
 `YMM4M-mac27-work/ym27-fix4/round28-preview.sh <M:上の.ymmp> <shotbase> <plog> <wlog>`（env で timeout/LOADWAIT/WINEDEBUG 調整可）。Open ダイアログ自動化: メイン窓 `click 17 9`（File メニュー）→ popup は別トップレベル窓のため macOS 側 `cliclick c:150,270`（Open project 行）→ `gui-input <pid> '' openfile 'M:\…'`。**注意**: display スリープ中は cliclick が届かない（`caffeinate -u` + 全画面 capture の黒判定で対策済み。wine SendInput はスリープ中も届く）。
