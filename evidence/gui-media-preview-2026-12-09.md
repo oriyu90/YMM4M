@@ -47,6 +47,16 @@
 
 MP3 はその経路でストリームが開始・送出されている。**WAV では YMM4 側がストリームを開始しておらず、位置が進まない。** output device の異常ではなく、WMMediaStream または YMM4 の WAV 固有の再生準備段階の差分が疑われる。YMM4 の実装を読んでいないため断定しない。WAV の書き出し経路は音声入りで通るため、WAV のデコードそのものは export 側で成功している。
 
+## モノラルMP3・波形表示・YMM4自身のログ（2026-12-10・Worker audio-path・Main が再集計で検証）
+
+同じ 440 Hz・12秒の音源から作ったモノラル MP3（48000 Hz・libmp3lame・素材 SHA-256 `eefb3a71477028adbf3d2ad926b8251f2f979c5d3945f317f4c360b75c1ee12f`）を独立 prefix で開いた。`MAIN READY @41s`・`LOAD COMPLETED @45s`、▶後の撮影9枚は `0 → 30 → 217 → 456 → 720 / 720` と進み、15秒で完走。音声 API トレース（`isolation/media-preview-mp3-5-wine.log` の bytes 29166..158235）は `client_Start` 1・`render_GetBuffer` 196・`render_ReleaseBuffer` 196。Main が同じ範囲を再集計して一致を確認した。
+
+`IsWaveformEnabled` を true にしたモノラル WAV（テンプレの1箇所のみ変更・SHA-256 `9eadfa68…`）は 0/720・ストリーム開始0で、false の基準と同じだった。**波形表示は再生を塞いでいない。**
+
+YMM4 自身のログは各実験の editor クローン内 `<run>/editor/user/log/` に生成されることが分かった（WAV・MP4 のランに出力。MP3 のランには新しいログなし）。WAV 読込では `FFmpegAudioFileSource` の生成時に `System.NotSupportedException`（`Specified method is not supported.`）が読込時と▶クリック時の2回記録される。ステレオ WAV は再生されるため、別の再生経路にフォールバックしている可能性がある（内訳は未検証）。
+
+**狭窄した結論**: 阻塞は「モノラル」一般ではなく「**WAV コンテナ + int16 + モノラル**」の組合せ。モノラル MP3 とステレオ WAV は完走し、モノラル int16 WAV のみがストリーム未開始（3オブザベーション）。出力装置・波形表示・ロードハングは原因ではない。可聴出力は全ランで未測定。
+
 ## WAV の形式別比較（同じ音源から生成）
 
 同じ 440 Hz の12秒音源から、PCM の形式だけを変えた素材を独立した prefix で開いた。プロジェクトは720フレーム / 12秒、AudioItem 1個だけ。`▶` 後に15秒間の撮影9枚で位置を読み取り、音声 API トレースは再生クリック前後の範囲を分類した。

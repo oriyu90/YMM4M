@@ -6,6 +6,14 @@
 - WAV の PCM 形式差の実測値: ステレオ (int16・48/44.1kHz) は通常に再生して 720/720。モノラル int16 は2回ともストリーム未開始・0/720。モノラル float32 は61/720で停止。モノラル経路が次の絞り込み対象。
 - 次の一手: モノラル MP3 との比較で経路差を見る。MP4 は同じ読込試験を繰り返さず、空の編集画面からの動画取り込みを確認する。WAV 書き出しの有音は別途検証済み。素材とハーネス: `YMM4M-mac27-work/ym27-fix4/preview-media-run.sh`、`isolation/media-preview-*-*-p.log`。
 
+## 0-T. 完成に向けた残作業の結果（2026-12-10・PM ym27-final-pm＋Worker 2体・oMLX Qwen4-35B-A3B）
+
+- **PM/Worker**: PM `ym27-final-pm`（軽量構成）が Track A `audio-path` と Track B `release-verify` を oMLX `Qwen4-35B-A3B-Uncensored-oQ4e-mtp` で指揮。GUI は `.gui-lock` で直列化（A のラン → B の Tier A ラン）。証跡: `.agent-state/ym27-fix4/{pm-do-to-complete,audio-path-findings,tier-a-untested-findings,release-verify-findings,pm-final}.md`・`release-verify-logs/`。
+- **Tier A 実測**（`tier-a-untested-findings.md`）: 台詞欄への入力と**コンテキストメニュー Paste（ホスト→YMM4）は pass**。Ctrl/Cmd ショートカットは無応答（known symptom 整合）で pbpaste 同期せず。画像/item/effect の paste と DND-a/b は**タイムライン item 帯が描画されず観察チャネル欠如**で判定保留。DND-c（プロジェクト取り込み）は status bar が既存プロジェクトのまま = **fail**。`open`（LaunchServices）起動の host app probe は 4/4 + 「直近の設定確認が成功しました」capture（direct exec では窓が出ない）。
+- **リリース前検証**（`release-verify-findings.md`）: release build・ContractTests・単体36・validator 3種すべて pass。development DMG 再構築は build 9 と**実質同一**（差分は runtime store の `bin/e1-dbg-wine.sh` 745B 1ファイル・app バイナリ SHA 一致・hdiutil verify VALID）。新 DMG: `release/YMM4M-1.0.9-development-arm64-rebuild.dmg`（466,991,118 B / `9cbe4eed…3851`）。旧 DMG は併置。
+- **音声プレビューの絞り込み**（`audio-path-findings.md`）: モノラル MP3 は 720/720 完走（WASAPI 開始1・取得196・放出196）→ 「モノラル固有」ではなく「**WAV コンテナ + int16 + モノラル**の組合せ」に狭窄。波形表示は非関与。YMM4 の user/log が editor クローン内に出ることを発見（WAV 読込で `FFmpegAudioFileSource` が `NotSupportedException`・MP3 は新ログなし）。
+- **次の一手**: (1) mono s16 WAV の1変数対照（fact chunk の有無・アップミックス probe）で YMM4 側の読み出し設定を割る、(2) タイムライン item 帯が qa-e2 で描画されない理由（layout/zoom か色か）を切り分け、CLIP-f/g/h・DND-a/b を判定へ、(3) runtime store の `e1-dbg-wine.sh` 削除判断（事前確認制）、(4) DMG は旧 build9 を正式文書の参照値として維持（併置）、(5) Bug 58197 投稿・外部送信は承認待ち。
+
 ## 0-R. 製品ランタイム統合 patchset6 と GUI 読込ハング（2026-12-07）
 
 **この節が最新。** ユーザー指示（2026-12-07）により、欠字修正・WAV 対応の製品統合と GUI プレビュー検証を重量級（軽量構成・Worker 直接委任、PM `prod-int-pm`）で実施。上流報告（Bug 58197）は引き続き保留。
