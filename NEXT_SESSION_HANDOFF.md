@@ -14,7 +14,9 @@
 - **音声プレビューの絞り込み**（`audio-path-findings.md`）: モノラル MP3 は 720/720 完走（WASAPI 開始1・取得196・放出196）→ 「モノラル固有」ではなく「**WAV コンテナ + int16 + モノラル**の組合せ」に狭窄。波形表示は非関与。YMM4 の user/log が editor クローン内に出ることを発見（WAV 読込で `FFmpegAudioFileSource` が `NotSupportedException`・MP3 は新ログなし）。
 - **次の一手**: (1) mono s16 WAV の1変数対照（fact chunk の有無・アップミックス probe）で YMM4 側の読み出し設定を割る、(2) タイムライン item 帯が qa-e2 で描画されない理由（layout/zoom か色か）を切り分け、CLIP-f/g/h・DND-a/b を判定へ、(3) runtime store の `e1-dbg-wine.sh` 削除判断（事前確認制）、(4) DMG は旧 build9 を正式文書の参照値として維持（併置）、(5) Bug 58197 投稿・外部送信は承認待ち。
 
-## 0-R. 製品ランタイム統合 patchset6 と GUI 読込ハング（2026-12-07）
+- ラウンド2追記: item 帯は**窓高さ**依存（tall 1124x827 でのみ描画・zoom は非支配・corner drag で拡大）。Edit>Item の Paste/Duplicate は vision 確認で**項目追加を確認**（Layer 01/02・Item pane populated）。Cmd+V 画像 paste・Ctrl 系・Edit>Item Copy は無応答/非同期。Finder DnD（band 行・プレビュー・Item パネル）は**追加・切替ともになし（fail）**。
+- 音声は**セッション依存**と判明: 同一バイト列の mono int16 WAV は午前は 0/720 停止3観測、夕方は5変種（fact±・u8・s24・44100）すべて約1秒で 720/720（ただし音声ストリーム未開始・clock ポーリング無し＝末尾への跳ね上がり）。fact/量子化/Hz は非相関。実時間の可聴再生は未実証。YMM4 の user/log は editor クローン内に出る（WAV 読込で `FFmpegAudioFileSource` が NotSupportedException・MP3 は新ログなし）。
+
 
 **この節が最新。** ユーザー指示（2026-12-07）により、欠字修正・WAV 対応の製品統合と GUI プレビュー検証を重量級（軽量構成・Worker 直接委任、PM `prod-int-pm`）で実施。上流報告（Bug 58197）は引き続き保留。
 
