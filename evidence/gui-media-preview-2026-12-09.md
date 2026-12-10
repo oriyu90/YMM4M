@@ -81,6 +81,20 @@ YMM4 自身のログは各実験の editor クローン内 `<run>/editor/user/lo
 - **Finder からのドラッグ＆ドロップは失敗**（Main が `shots/tier-a-case-e6-dnd-a-tall-r8d-185204.png` で帯3個のまま・ImageItem 追加なしを確認）。
 - Cmd+V の画像貼り付け・Ctrl 系ショートカット・Edit>Item Copy からの macOS クリップボード同期は確認できず（既知の Ctrl 無応答と同じ候补）。
 
+## 同一セッションでの比較と効果・クリップボード（2026-12-10 ラウンド3・Main が再集計・再読取で検証）
+
+1つの YMM4 プロセスの中で stereo s16 48k → mono s16 48k → mono MP3 をこの順に開いて再生した。3素材はいずれも `0/720` から約1秒で `720/720`（OCR で確認）。音声 API は stereo と MP3 が `client_Start` 1・`Get/Release` 各1（24000 byte の1バッファ交換のみ）、mono は `client_Start` 0・`Get` 1（Main が同じ byte 範囲を再集計して一致確認）。午前の実時間形（stereo 226 回・MP3 196 回の送出）は再現しなかった。
+
+- 既定出力デバイスと Wine 側の列挙は前後で不変（Main が `diff` が空であることを確認）。素材は午前とバイト列同一。
+- 判定: **音声の形は素材ではなくセッション（ホスト側の状態）に支配される**。夜間は全素材が「末尾への跳ね上がり」で、実時間の音声ストリームは開かない。
+- YMM4 のログに `MFAudioFileSource.Read` の `NullReferenceException`（MP3 プロジェクト読込時・単一出現）を記録。WAV は従来どおり `FFmpegAudioFileSource` の `NotSupportedException`。
+
+タイムライン項目帯が見える状態（tall 窓）での残り2件:
+
+- **効果のコピー・貼り付けは成功** — Item パネルの Audio effects「+」から Compressor を追加し、行のコンテキストメニュー Copy → Paste で Compressor 行が2行になることを Main が画像で確認（`shots/tier-a-case-d2-effect-pasted-r3c-222739.png`）。
+- **YMM4 → macOS クリップボードは成功** — 台詞欄に新しい文字列を入力してコンテキストメニュー Copy → `pbpaste` がその文字列と一致（独立確認）。
+- 残る確認できなかった点: Cmd+V の画像貼り付け、Ctrl/Cmd ショートカット、専用「ファイル欄」ペインの有無（Layout メニューに pane 名はなく、Item パネルが候補という推測のみ）。
+
 ## WAV の形式別比較（同じ音源から生成）
 
 同じ 440 Hz の12秒音源から、PCM の形式だけを変えた素材を独立した prefix で開いた。プロジェクトは720フレーム / 12秒、AudioItem 1個だけ。`▶` 後に15秒間の撮影9枚で位置を読み取り、音声 API トレースは再生クリック前後の範囲を分類した。

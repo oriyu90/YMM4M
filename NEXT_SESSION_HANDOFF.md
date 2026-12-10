@@ -38,6 +38,9 @@
 - 次の一手: (1) **自然解消のきっかけの特定**（ファイル選択後に WM_NULL も ESC も送らない対照では +801秒でも同じ Loading 窓が残存。単発の確認メッセージは +90秒で正常応答したが、+142秒まで同じ窓が残った。Esc を1回送った後は約6秒でメイン窓が復帰し、プロジェクトの表示を確認。一般手順は [Mac セットアップ](docs/MAC_SETUP.md#5-既存のymmpを開く) に追記。次に調べるならメイン窓への送信や連続送信を分け、対象窓のメッセージと遷移を比較する。観測手順とログは [GUI 読込の証跡](evidence/gui-project-open-hang-2026-12-07.md)）、(2) ユーザー向け回避策の正式化（File>Open 後に Loading モーダル上で ESC — 機構的に裏付け済み・手動検証と周知文）、(3) 上流報告（Bug 58197 draft・新 WoW64 反証追記済み）は引き続きユーザー承認待ち、(4) ランタイム同梱 development DMG の配布可否は最終リリース監査（DXMT 配布判断・対応ソース開示義務）まで保留、(5) 複数 Worker の GUI 併行時は `gui-flock.sh` の徹底（lock 経由でないランが他 Worker の pre-flight を阻害した実測あり）、(6) Wine 内 dotnet-dump 手順の再利用メモ（nupkg 直接展開 + `dotnet.exe exec dotnet-dump.dll`・argv は非 ASCII に脆弱で cd+相対パス）は `dump-win2-findings.md` 参照。
 - **最小実験の範囲**: 同一 Wine と WindowsDesktop の小さな検証アプリでは、通常・優先度指定・同期のいずれでもダイアログ表示中に処理が進んだ。一般的なダイアログ処理では再現しなかったが、YMM4 でこの依頼が処理されない理由や Wine の関与までは確定していない。版比較の次の一手として、4.55 Lite で ESC 後に現れる AquesTalk1 同意画面を Cancel した後の挙動も未検証。
 
+- ラウンド3追記: 同一セッションで st48→mono→mp3 の3種はいずれも約1秒で末尾（Main が WASAPI 再集計・OCR・device diff 空を確認）。午前の実時間形は夜間に再現せず、素材 SHA・デバイス列挙・既定出力は不変 → **セッションゲート**。YMM4 ログに `MFAudioFileSource.Read` の NullReferenceException（MP3 読込時・単一出現）を追加記録。
+- ラウンド3 の Tier A: 効果 copy/paste **pass**（Item pane の Audio effects「+」→ Compressor → 行コンテキスト Copy→Paste で2行目・Main 画像確認）。YMM4→ホスト clipboard **pass**（`ミラージュR3_sync9` を field ctx Copy → pbpaste 一致）。残る gap は Cmd+V 画像 paste・Ctrl/Cmd ショートカット・「ファイル欄」（Item pane と推測・Layout に pane 名なし）。
+
 ## 0-Q. v1.0.8 以降の再検証（2026-12-06）
 
 - 同一音源の [WAV/MP3 比較](evidence/audio-gstreamer-ab-2026-12-06.md)で、標準構成のMP3は有音、WAVは無音。GStreamer を作業用ランタイムだけに追加した陽性対照では WAV が有音へ回復。ソースの日英警告を訂正済み（`2fc1688`）。既存DMGの変更・システム導入なし。
