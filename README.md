@@ -21,7 +21,7 @@ YMM4Mは、Apple Silicon Mac（macOS 26以降）上で公式YukkuriMovieMaker4�
 
 **このリリースで未完了（開示済みの制限。Wine/DXMTを同梱するリリースの前には必須）**: Developer ID署名・公証、Windows参照環境とのフレーム／音声比較、Tier Aの編集・再生の網羅、`Win32Service.exe`クラッシュの機能影響確定（[docs/WIN32SERVICE_INVESTIGATION.md](docs/WIN32SERVICE_INVESTIGATION.md)）、実セッションでのGPU Metalワーク計測、宣言する実機マトリクス。
 
-正確な実測状態は[STATUS.md](STATUS.md)と[COMPATIBILITY.md](COMPATIBILITY.md)を参照してください。
+正確な実測状態は[STATUS.md](STATUS.md)と[COMPATIBILITY.md](COMPATIBILITY.md)を参照してください。全ドキュメントの入口は[docs/INDEX.md](docs/INDEX.md)です。
 
 ## MacでYMM4を開く
 

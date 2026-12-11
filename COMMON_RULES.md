@@ -4,7 +4,7 @@
 
 この文書は、セッションをまたいで必ず共有する開発上の判断、確認済み事実、既知の問題、解決方法、現在の対応状況をまとめたものです。実行順は `NEXT_SESSION_HANDOFF.md`、簡潔な現況は `STATUS.md`、機械可読な判定は `compatibility/features.yaml` を参照してください。
 
-保守・設計資料の正本:
+保守・設計資料の正本（**全記録の入口は [docs/INDEX.md](docs/INDEX.md)**）:
 
 - `docs/ARCHITECTURE_MAINTENANCE.md`: ownership、pin更新、UI、回帰、release運用
 - `docs/RUNTIME_BOOTSTRAP_DESIGN.md`: 自動取得、hash検証、build、stage、prefix作成の設計とtrust boundary

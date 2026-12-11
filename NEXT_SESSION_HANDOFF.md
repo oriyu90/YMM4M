@@ -1,5 +1,7 @@
 # 次セッション完全引き継ぎ書
 
+**再開時はここから:** [保守索引](docs/INDEX.md) → [最新状況](STATUS.md) → [作業環境の復元手順](../YMM4M-mac27-work/ARCHIVE-PLAN.md)。以下のラウンド記録は履歴であり、旧パスは目録で読み替える。開発用 DMG は公開版ではない。次に実機検証を再開する場合は、隔離環境でプレビューの音声出力と時間進行を別々に測定し、読込停止と音声合成の再現条件を維持する。公開・上流投稿は未実施。
+
 ## 0-S. 音声合成を使わない再生の実測（2026-12-09）
 
 - [GUI メディア再生の証跡](evidence/gui-media-preview-2026-12-09.md): 4.57 Standard + patchset6。WAV のみの12秒プロジェクトは ▶ を押して一時停止アイコンに変わった後も15秒間 `0 / 720` で、音声 API トレースにストリーム開始が1回も無い。同じ音源の MP3 は15秒後に `692 / 720` まで進み、ストリーム開始・送出179回を記録。既定再生デバイスで公開 API の小さいコントロールは共有モード初期化・開始・無音19回送出・クロック2秒以上進行が成功したため、出力装置側は動作する。MP4 は File > Open と起動時のどちらも Esc 後まで読込画面が残り、再生未到達。
@@ -18,7 +20,9 @@
 - 音声は**セッション依存**と判明: 同一バイト列の mono int16 WAV は午前は 0/720 停止3観測、夕方は5変種（fact±・u8・s24・44100）すべて約1秒で 720/720（ただし音声ストリーム未開始・clock ポーリング無し＝末尾への跳ね上がり）。fact/量子化/Hz は非相関。実時間の可聴再生は未実証。YMM4 の user/log は editor クローン内に出る（WAV 読込で `FFmpegAudioFileSource` が NotSupportedException・MP3 は新ログなし）。
 
 
-**この節が最新。** ユーザー指示（2026-12-07）により、欠字修正・WAV 対応の製品統合と GUI プレビュー検証を重量級（軽量構成・Worker 直接委任、PM `prod-int-pm`）で実施。上流報告（Bug 58197）は引き続き保留。
+## 0-R. 製品ランタイム統合の履歴（2026-12-07）
+
+ ユーザー指示（2026-12-07）により、欠字修正・WAV 対応の製品統合と GUI プレビュー検証を重量級（軽量構成・Worker 直接委任、PM `prod-int-pm`）で実施。上流報告（Bug 58197）は引き続き保留。
 
 - **製品ランタイム `wine-11.0-dxmt-e55ad281-patchset6` を構築・有効化**（`YMM4M-mac27-work/runtime-store/`、patchset5 は温存）。`d2d1.dll` は正本ツリー（pin `db11d0fe` + パッチ 0002–0005）から全 `dlls/d2d1/*.c` を再コンパイルして再リンク（SHA-256 `64efc5cc…`、旧 round21 dll との差は `-g` デバッグパス由来のみ）。GStreamer 1.28.2 は 25 dylib の依存閉包（8 プラグイン含む）を実ディレクトリ `lib/wine/x86_64-unix/qa-gstreamer-libs` に同梱、`winegstreamer.so` に `@loader_path/qa-gstreamer-libs` rpath + ad-hoc 再署名、コピー dylib の rpath は `@loader_path/` へ正規化（STORE/lib 影の回避）。`tools/run-ymm4.sh` は同ディレクトリ存在時に `GST_PLUGIN_SYSTEM_PATH_1_0` と `GST_REGISTRY_FORK=no` を付与。ビルド手順・ハッシュは [統合証跡](evidence/runtime-patchset6-integration-2026-12-07.md) と `YMM4M-mac27-work/ym27-fix4/patchset6-build/`。
 - **正本の更新**: `runtime.lock.json`（`commandListFixupPatch` と fixup 版 d2d1 ハッシュを追加・旧 candidate ハッシュ温存）、`compatibility/ymm4-releases.json`（`runtimeProfile` 5箇所 → patchset6）、`RosettaWineBackend.swift` の `verifiedRuntimeVariants` に第3 variant を追加（第2 variant の d2d1 のみ差し替え。winemacLoadableHash 不変）。validator 3種・unit 36・契約テスト・fixture 8/8（compute 100/100、専用 fixtures-prefix）すべて合格。
@@ -40,6 +44,14 @@
 
 - ラウンド3追記: 同一セッションで st48→mono→mp3 の3種はいずれも約1秒で末尾（Main が WASAPI 再集計・OCR・device diff 空を確認）。午前の実時間形は夜間に再現せず、素材 SHA・デバイス列挙・既定出力は不変 → **セッションゲート**。YMM4 ログに `MFAudioFileSource.Read` の NullReferenceException（MP3 読込時・単一出現）を追加記録。
 - ラウンド3 の Tier A: 効果 copy/paste **pass**（Item pane の Audio effects「+」→ Compressor → 行コンテキスト Copy→Paste で2行目・Main 画像確認）。YMM4→ホスト clipboard **pass**（`ミラージュR3_sync9` を field ctx Copy → pbpaste 一致）。残る gap は Cmd+V 画像 paste・Ctrl/Cmd ショートカット・「ファイル欄」（Item pane と推測・Layout に pane 名なし）。
+
+## 0-U. 保守ラウンド: ドキュメント一元化と作業フォルダの整理（2026-12-11）
+
+- **ドキュメント索引を作成**: [docs/INDEX.md](docs/INDEX.md) が全記録の入口（状態の正本・必読・設計・証跡・法務・作業領域・書き方）。README と COMMON_RULES からここへ辿れるようにした。
+- **作業フォルダの整理**: 一回限りの実行クローン（37ディレクトリ）と使い捨てビルド（5個、別に解析用 prefix 1個）を `YMM4M-mac27-work/ym27-fix4/archive/` へ移動（内容は不変・同じvolumeのrename）。YMM4 自身のログ17本は `ym27-fix4/isolation/user-logs/<ラン名>/` に保存してから移動。対応表: `YMM4M-mac27-work/ARCHIVE-PLAN.md`・機械可読目録 `ARCHIVE-MANIFEST.txt`。
+- **残した現役**: `ym27-fix4/isolation/`（基準環境）・`isolation-lite/`・`runtime-store/`・`dump-win2/tools`・`gstreamer/`・`shots/`（886ファイル・記録がファイル名を参照するため名前不変）・`release/*.dmg`。
+- **判断待ち**（あなたの承認が必要）: `archive/`（76GB）の削除、patchset5 の温存、公式ZIPは作業領域の source-assets に保存済み、rebuild DMG と旧 DMG の併置、`bin/e1-dbg-wine.sh` の削除。
+- **未解決のまま**: 音声合成 fail・File>Open 停滞・GUI 音声の実時間/可聴未実証・Cmd+V 画像 paste・Ctrl 無応答・Bug 58197 送信・DMG 再配布監査・push。
 
 ## 0-Q. v1.0.8 以降の再検証（2026-12-06）
 
