@@ -22,3 +22,7 @@ YMM4/
 # Build output / release staging
 /dist/
 /.build/
+# Local development DMGs and staging app bundles are built artefacts, not sources.
+/release/
+# Agent session records stay on the work machine.
+/.agent-state/
