@@ -1,6 +1,6 @@
 # YMM4M
 
-Author: **Yuki_Orita**（折田悠希 / おりたゆうき） · License: MIT · <https://studio-rizi.pages.dev/projects/ymm4m/>
+Author: **Yuki_Orita**（折田悠希 / おりたゆうき） · License: MIT · <https://yukiorita.pages.dev/projects/ymm4m/>
 
 YMM4M is an unofficial compatibility project for YukkuriMovieMaker4.
 
